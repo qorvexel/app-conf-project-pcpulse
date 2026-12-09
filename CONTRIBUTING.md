@@ -2,31 +2,147 @@
 
 ## Git-стратегия
 
-Стратегия ветвления выбирается на воркшопе №2 и фиксируется в ADR 001.
-До этого: ветки `feature/<кратко>` создаются от `main`, изменения попадают в `main` только через Pull Request.
+Используем GitHub Flow: `main` — стабильная ветка, для каждого изменения создаём отдельную ветку от актуального `main`. Изменения попадают в `main` через Pull Request после ревью другого участника команды. Постоянной ветки `develop` нет.
+
+Схема: `main` → рабочая ветка → PR в `main` → ревью → слияние в `main`.
+
+Перед созданием ветки обновляем локальный `main`:
+
+```bash
+git checkout main
+git pull origin main
+git checkout -b feature/version-endpoint
+```
 
 ### Ветвление
-- `main` — стабильная версия
-- `feature/<кратко>` — новые функции и документация
-- `bugfix/<кратко>` — исправление ошибок
+
+- `feature/<название>` — новая функциональность.
+- `bugfix/<название>` — исправление ошибки.
+- `docs/<название>` — документация.
+- `chore/<название>` — настройка проекта и служебные задачи.
+
+Примеры: `feature/version-endpoint`, `bugfix/health-response`, `docs/contributing-rules`, `chore/ci-setup`.
 
 ### Коммиты
-Используем [Conventional Commits](https://www.conventionalcommits.org/):
-- `feat:` новая функция
-- `fix:` исправление бага
-- `docs:` изменения в документации
-- `style:` форматирование кода
-- `refactor:` рефакторинг
-- `test:` добавление тестов
-- `chore:` рутинные задачи
 
-Пример: `feat: add user authentication endpoint`
+Используем [Conventional Commits](https://www.conventionalcommits.org/): `тип: краткое описание`. Тип показывает назначение изменения.
+
+- `feat:` новая функция.
+- `fix:` исправление ошибки.
+- `docs:` изменения в документации.
+- `style:` форматирование кода без изменения поведения.
+- `refactor:` переработка кода без изменения поведения.
+- `test:` добавление или изменение тестов.
+- `chore:` настройка проекта и служебные задачи.
+
+Примеры из истории репозитория, проверенные по `git log`:
+
+- `feat: add initial FastAPI application with health check` — `6c40627`.
+- `docs: add pull request template` — `b182259`.
 
 ## Code Review
 
-- Каждый PR требует минимум 1 approval от другого участника команды
-- Ревьюер проверяет: стиль кода, архитектуру, наличие тестов
-- Автор отвечает на все комментарии в PR
+Каждый PR требует минимум одного approval от другого участника команды. Описание PR заполняем по шаблону `.github/pull_request_template.md`: что сделано, тип изменения, как проверить и ожидаемый результат.
+
+### Регламент code review
+
+- Автор назначает ревьюером другого участника команды. Собственный PR одобрять нельзя.
+- Ревьюер даёт первый ответ в течение 24 часов.
+- Автор отвечает на каждое замечание правкой или аргументом.
+- Обсуждение сокомандника закрывает тот, кто оставил замечание.
+- Обсуждение внешнего ревьюера закрывает автор после подтверждения исправления этим ревьюером или его Approve.
+- После двух кругов Request changes без согласия вопрос обсуждается на встрече команды.
+- Ревьюер проверяет стиль кода, архитектуру и тесты, если они есть.
+- Автор сливает свой PR после approval и выполнения правил защиты `main`.
+
+### Критерии approval
+
+- Чек-лист автора полностью заполнен: выполненные проверки отмечены, для неприменимых пунктов указана причина без отметки о выполнении.
+- Название ветки соответствует правилам ветвления.
+- Сообщения всех коммитов соответствуют Conventional Commits.
+- В diff отсутствуют секреты и файлы `.env`.
+- Локальная проверка по разделу PR «Как проверить» даёт заявленный результат.
+- На замечания предыдущих кругов даны ответы, обсуждения закрыты.
+
+Если хотя бы одно условие не выполнено, ревьюер оставляет Request changes с конкретной причиной.
+
+### Разрешение конфликтов в коде
+
+Конфликт Git разрешает автор своей ветки. Он получает актуальный `main`, объединяет его со своей веткой и вручную сохраняет нужные изменения обеих сторон. После правок удаляет строки-маркеры `<<<<<<<`, `=======` и `>>>>>>>`, проверяет diff и результат работы.
+
+Пример для ветки `docs/contributing-rules` и конфликта в `CONTRIBUTING.md`. Для другой задачи подставляем свою ветку и добавляем только исправленные файлы.
+
+```bash
+git checkout docs/contributing-rules
+git fetch origin
+git merge origin/main
+# Исправить конфликты в CONTRIBUTING.md и удалить маркеры.
+git diff
+git add CONTRIBUTING.md
+git diff --cached
+git commit -m "chore: resolve merge conflicts"
+git push origin docs/contributing-rules
+```
+
+После новых коммитов нужно повторное ревью: прежнее одобрение сбрасывается. Force push не используем.
+
+## Защита ветки
+
+Для `main` настроено правило `protect-main`:
+
+| Настройка | Значение |
+|---|---|
+| Enforcement status | Active |
+| Целевая ветка | main |
+| Bypass list | Пуст |
+| Restrict deletions | Включено |
+| Block force pushes | Включено |
+| Require a pull request before merging | Включено |
+| Required approvals | 1 |
+| Dismiss stale pull request approvals when new commits are pushed | Включено |
+| Require conversation resolution before merging | Включено |
+| Require linear history | Выключено |
+| Require status checks to pass | Пока выключено |
+
+В настройках репозитория `Automatically delete head branches` включено.
+
+`Restrict deletions` включено, но удаление default-ветки `main` экспериментом не проверяется.
+
+Проверки прямого push и force push выполнены под `n1ftyz` в отдельном временном клоне. Обе отправки отклонены. После проверок клон восстановлен: `main` и `origin/main` указывают на `354d30a`, рабочее дерево чистое, тестовые коммиты в удалённую историю не попали.
+
+Прямой push (`git push origin main`), полученный текст отказа:
+
+```text
+remote: error: GH013: Repository rule violations found for refs/heads/main.
+remote: Review all repository rules at https://github.com/qorvexel/app-conf-project-pcpulse/rules?ref=refs%2Fheads%2Fmain
+remote:
+remote: - Changes must be made through a pull request.
+remote:
+To https://github.com/qorvexel/app-conf-project-pcpulse.git
+ ! [remote rejected] main -> main (push declined due to repository rule violations)
+error: failed to push some refs to 'https://github.com/qorvexel/app-conf-project-pcpulse.git'
+```
+
+Force push (`git push --force origin main`), полученный текст отказа:
+
+```text
+remote: error: GH013: Repository rule violations found for refs/heads/main.
+remote: Review all repository rules at https://github.com/qorvexel/app-conf-project-pcpulse/rules?ref=refs%2Fheads%2Fmain
+remote:
+remote: - Cannot force-push to this branch
+remote:
+remote: - Changes must be made through a pull request.
+remote:
+To https://github.com/qorvexel/app-conf-project-pcpulse.git
+ ! [remote rejected] main -> main (push declined due to repository rule violations)
+error: failed to push some refs to 'https://github.com/qorvexel/app-conf-project-pcpulse.git'
+```
+
+TODO (модуль 3, практика №5): после появления CI включить Require status checks to pass и сделать обязательными проверки линтера и тестов.
+
+## Как запустить тесты
+
+TODO (модуль 3): тестов пока нет, раздел появится вместе с ними.
 
 ## Встречи команды
 
@@ -42,5 +158,7 @@
 
 ## Контакты
 
-- Тимлид и Tech Lead: [@qorvexel](https://github.com/qorvexel)
-- Разработчик: [@n1ftyz](https://github.com/n1ftyz)
+- Судец-Ребров Арсений — [@qorvexel](https://github.com/qorvexel), тимлид и Tech Lead.
+- Чувильчиков Кирилл — [@n1ftyz](https://github.com/n1ftyz), разработчик.
+- Канал общения — [Issues](https://github.com/qorvexel/app-conf-project-pcpulse/issues) и [обсуждения PR](https://github.com/qorvexel/app-conf-project-pcpulse/pulls) этого репозитория.
+- Срок ответа — 24 часа.
