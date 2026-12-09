@@ -29,6 +29,7 @@ PCPulse собирает показатели компьютера, анализ
 |---|---|---|
 | `GET /` | `{"message": "Hello World"}` | Проверка, что приложение отвечает |
 | `GET /health` | `{"status": "healthy"}` | Health-check: приложение живо |
+| `GET /version` | `{"version":"0.2.0","team":"PCPulse"}` | Версия приложения и команда |
 | `GET /docs` | Страница Swagger UI | Документация API, FastAPI генерирует её автоматически |
 
 ## Предметная область
