@@ -1,4 +1,5 @@
 """Настройки приложения из окружения и локального .env."""
+
 from typing import Literal
 
 from pydantic import Field

@@ -30,11 +30,13 @@ async def root():
 def health_check():
     """Проверяет доступность базы данных."""
     try:
-        with psycopg.connect(
-            settings.database_url, connect_timeout=settings.db_connect_timeout
-        ) as connection:
-            with connection.cursor() as cursor:
-                cursor.execute("SELECT 1")
+        with (
+            psycopg.connect(
+                settings.database_url, connect_timeout=settings.db_connect_timeout
+            ) as connection,
+            connection.cursor() as cursor,
+        ):
+            cursor.execute("SELECT 1")
     except psycopg.Error:
         logger.warning("Database health check failed")
         return JSONResponse(
