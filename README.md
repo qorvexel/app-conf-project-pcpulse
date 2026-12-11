@@ -25,12 +25,12 @@ PCPulse собирает показатели компьютера, анализ
 
 Нужно: Docker Engine с Docker Compose или Docker Desktop; свободный порт 8000. В образе используется Python 3.11, устанавливать Python на хосте для этого запуска не требуется.
 
-Клонируйте репозиторий и перейдите в его папку. Для проверки открытого PR переключитесь на его ветку `feature/containerize`.
+Клонируйте репозиторий и перейдите в его папку. Для проверки открытого PR переключитесь на его ветку `feature/configuration`.
 
 1. Скопируйте `.env.example` в `.env`: `cp .env.example .env` (PowerShell: `Copy-Item .env.example .env`). Задайте свой `POSTGRES_PASSWORD` из латинских букв и цифр. Если 8000 занят, измените `APP_PORT` в `.env`, например на 8001.
 2. Проверьте конфигурацию: `docker compose config --quiet`. Успешная проверка не выводит текст.
 3. Запустите стек: `docker compose up --build`. Дождитесь `Application startup complete.`; первая инициализация БД может занять до двух минут. Для запуска в фоне добавьте `-d`.
-4. Во втором терминале проверьте `docker compose ps`: сервис `db` должен быть `healthy`, `app` — запущен.
+4. Во втором терминале проверьте `docker compose ps`: оба сервиса db и app должны получить healthy; для app подождите 10–60 секунд.
 5. Выполните `curl -i http://localhost:8000/health` (PowerShell: `curl.exe -i http://localhost:8000/health`). Ожидается HTTP 200 и `{"status":"healthy","database":"ok"}`. При другом `APP_PORT` замените порт в адресе.
 
 Swagger UI: http://localhost:8000/docs. База доступна приложению по адресу `db:5432`, порт БД на хост не публикуется.
@@ -41,18 +41,70 @@ Swagger UI: http://localhost:8000/docs. База доступна приложе
 
 ### Локальная разработка
 
-Нужны Python 3.11, установленный uv и доступная PostgreSQL. Выполните `uv sync --locked`, задайте `DATABASE_URL` для своей БД и запустите `uv run uvicorn main:app --reload`. Без доступной БД `/health` возвращает 503. Локальный `.env` автоматически читает Compose, для запуска через uv переменную окружения задайте отдельно.
+Нужны Python 3.11, установленный uv и доступная PostgreSQL. Выполните `uv sync --locked`, задайте `DATABASE_URL` для своей БД и запустите `uv run uvicorn main:app --reload`. Без доступной БД `/health` возвращает 503. При локальном запуске .env читается приложением, окружение имеет приоритет. Если DATABASE_URL отсутствует или пуст, приложение не запускается: ошибка валидации database_url. Адрес db доступен только внутри Compose; для локального запуска нужна отдельная доступная БД.
 
 Зависимости описаны в `pyproject.toml` и зафиксированы в `uv.lock`. После их изменения обновляйте и коммитьте оба файла.
+
+### Окружения и настройки
+
+Настройки приложения находятся в settings.py. DATABASE_URL — обязательная непустая строка без умолчания; APP_ENV — dev или prod, умолчание dev; DB_CONNECT_TIMEOUT — 3 секунды. POSTGRES_PASSWORD и APP_PORT читает Compose. DB_CONNECT_TIMEOUT в Compose не передаётся: действует умолчание, закомментированный пример относится к локальному запуску.
+
+В PowerShell переключение без пересборки:
+
+```powershell
+$env:APP_ENV = "prod"
+docker compose up -d
+curl.exe -s -o NUL -w "%{http_code}" http://localhost:8000/docs
+```
+
+Ожидается 404. /redoc и /openapi.json также возвращают 404, /health с доступной БД — 200. Вернуть dev:
+
+```powershell
+$env:APP_ENV = "dev"
+docker compose up -d
+```
+
+В bash используйте `APP_ENV=prod docker compose up -d`. В .env.example по умолчанию APP_ENV=dev. При изменении APP_PORT заменяйте порт во всех URL.
+
+Реальные секреты хранятся вне Git, локально — в .env, на будущем сервере prod — в его окружении или хранилище секретов. Сервера prod пока нет. .env и .env.* исключены из Git и Docker-контекста, кроме .env.example. Вывод docker compose config без --quiet может содержать пароль.
+
+### Проверки перед коммитом
+
+Нужны uv и работающий Docker. Установите pre-commit отдельно от зависимостей проекта:
+
+```bash
+uv tool install pre-commit
+docker pull zricethezav/gitleaks:v8.28.0
+pre-commit install
+pre-commit run --all-files
+```
+
+На Windows при отсутствии команд в PATH используйте `py -m uv` вместо uv и `py -m uv tool run pre-commit` вместо pre-commit.
+
+Хуки проверяют размер файлов, маркеры конфликтов, YAML, приватные ключи, перевод строки в конце и секреты. Gitleaks 8.28.0 проверяет staged-изменения при коммите с --redact. При run --all-files его --staged не заменяет проверку истории. Полная проверка в PowerShell:
+
+```powershell
+docker run --rm -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo -v "${PWD}:/repo:ro" zricethezav/gitleaks:v8.28.0 git /repo --redact --no-banner --no-color -v
+```
+
+Не обходите хук через --no-verify. Для пробы используется только неработающий фиктивный ключ: хук должен отклонить коммит, после чего тестовый файл убирается из индекса и удаляется.
+
+### Образ приложения
+
+Dockerfile использует Python 3.11-slim в двух стадиях. В builder установлен uv 0.13.14; в финальную стадию переносится .venv, приложение работает от appuser без uv. HEALTHCHECK обращается к /health каждые 10 секунд: при недоступной БД статус меняется на unhealthy, после восстановления — healthy. Автоматический перезапуск при unhealthy не настроен.
+
+Из-за тайм-аутов PyPI для uv sync заданы connect timeout 60 с, read timeout 120 с, 5 повторов и одна одновременная загрузка. Проверка TLS включена.
+
+Замеры: [issue №11](https://github.com/qorvexel/app-conf-project-pcpulse/issues/11). Версия API задаётся в main.py через FastAPI(version=...), /version возвращает app.version; поле version в pyproject.toml приложением не используется.
 
 ## API
 
 | Метод и путь | Ответ | Назначение |
 |---|---|---|
 | `GET /` | `{"message": "Hello World"}` | Проверка, что приложение отвечает |
-| `GET /health` | `{"status":"healthy","database":"ok"}` (200); `{"status":"unhealthy","database":"unavailable"}` (503) | Проверка подключения к БД; без DATABASE_URL — 503 и `database: "DATABASE_URL is not set"` |
+| `GET /health` | `{"status":"healthy","database":"ok"}` (200); `{"status":"unhealthy","database":"unavailable"}` (503) | Проверка подключения к БД; без DATABASE_URL приложение не запускается |
 | `GET /version` | `{"version":"0.2.0","team":"PCPulse"}` | Версия приложения и команда |
-| `GET /docs` | Страница Swagger UI | Документация API, FastAPI генерирует её автоматически |
+| `GET /docs` | Страница Swagger UI | В dev — Swagger UI (200), в prod — 404 |
 
 ## Предметная область
 

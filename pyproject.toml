@@ -1,5 +1,6 @@
 [project]
 name = "pcpulse"
+# Версия API задаётся в main.py; это поле приложением не используется.
 version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [

@@ -2,7 +2,7 @@
 
 **Команда:** PCPulse
 **Проект:** мониторинг показателей компьютера, анализ замеров и история отчётов.
-**Дата:** 2026-12-10
+**Дата:** 2026-12-11
 
 ## 0. Кто что делал
 
@@ -24,10 +24,10 @@ flowchart LR
 
 | Сервис | Образ или сборка | Порты хост:контейнер | Переменные окружения (имена) | Тома | Зависит от (условие) | Healthcheck |
 |---|---|---|---|---|---|---|
-| app | build: .; Python 3.11-slim, uv 0.13.13 | ${APP_PORT:-8000}:8000 — браузер и curl с хоста | DATABASE_URL | Нет | db: service_healthy | GET /health проверяет SELECT 1; отдельный Docker healthcheck приложения не задан |
+| app | build: .; Python 3.11-slim; builder: uv 0.13.14; runtime: appuser без uv | ${APP_PORT:-8000}:8000 — браузер и curl с хоста | DATABASE_URL, APP_ENV | Нет | db: service_healthy | Python urlopen /health; interval 10s, timeout 5s, start_period 10s, retries 3 |
 | db | postgres:16 | Не опубликованы; 5432 доступен app в сети Compose | POSTGRES_PASSWORD, POSTGRES_DB | pgdata:/var/lib/postgresql/data | Нет | pg_isready -h localhost -U postgres -d app; interval 5s, timeout 3s, retries 10, start_period 30s |
 
-Compose читает POSTGRES_PASSWORD и APP_PORT из локального .env. В Git хранится только .env.example. Имя базы — app, пользователь — postgres. Дополнительных сервисов нет.
+Compose читает POSTGRES_PASSWORD, APP_PORT и APP_ENV из локального .env. В Git хранится только .env.example. Имя базы — app, пользователь — postgres. Дополнительных сервисов нет.
 
 ## 3. Ответы на контрольные вопросы
 
@@ -39,11 +39,11 @@ Compose читает POSTGRES_PASSWORD и APP_PORT из локального .en
 
 ## 4. Проверка схемы внешним ревьюером
 
-Пока не проведена. Результат переносится из опубликованного ревью с указанием автора и ссылки. Проверяются сервисы, тег PostgreSQL, адрес db, том, ожидание готовности, порты, имена переменных без секретов, создание базы и команда запуска. Холодное чтение и рекомендация пока не получены.
+Veissez проверил документы и diff, выполнил uv sync --locked и локальные HTTP-проверки. [Approve PR №10](https://github.com/qorvexel/app-conf-project-pcpulse/pull/10#pullrequestreview-6288699735) подтверждает Docker-результаты по материалам совместной проверки на компьютере Арсения. Команды вводил Арсений; независимый запуск Docker внешним ревьюером не выполнен. Приёмка практики №4 ещё не проведена.
 
 ## 5. Что изменено по замечаниям
 
-Замечания внешнего ревьюера пока не получены.
+В ревью PR №10 дефектов не обнаружено. Независимый запуск и ревью Кирилла остаются отложенными.
 
 ## 6. Проверки перед приёмкой
 
@@ -55,4 +55,8 @@ Compose читает POSTGRES_PASSWORD и APP_PORT из локального .en
 - После добавления комментария в main.py шаг RUN uv sync --locked --no-dev --no-install-project получил CACHED, COPY . . выполнен заново. Временная правка отменена через git restore main.py.
 - Кирилл проверил uv sync --locked, запуск и ответы без доступной БД на Linux/Python 3.11.18.
 
-Ещё предстоят: проверка docker compose config --quiet, исключения .env из образа, отдельного контейнера, ответа / при отключённой БД, чистого старта после down -v и внешнее ревью по README. ADR 002 принят после успешной сборки; эти проверки не выдаются за выполненные.
+Дополнительно на компьютере Арсения подтверждены: config --quiet, отсутствие .env в /app отдельного контейнера, / = 200 без БД, удаление и пересоздание тестового тома, чистый старт практики №3 на порту 8002.
+
+Практика №4: обязательный DATABASE_URL проверяется при старте; dev /docs = 200, prod /docs, /redoc и /openapi.json = 404 при /health = 200. Новый образ собран: whoami = appuser, /bin/uv отсутствует; без DATABASE_URL контейнер завершается. HEALTHCHECK: healthy → unhealthy после stop db → healthy после start db. При правке кода установка зависимостей CACHED.
+
+Размер: исходный образ 311 MB DISK USAGE / 78.6 MB CONTENT SIZE, новый — 248 MB / 59.5 MB. Между замерами добавлен pydantic-settings, поэтому сравнение отражает совокупность изменений. Для нового Dockerfile чистый старт после удаления тома ещё предстоит. Независимая внешняя проверка и ревью сокомандника не завершены.
