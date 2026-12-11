@@ -102,7 +102,7 @@ git push origin docs/contributing-rules
 | Dismiss stale pull request approvals when new commits are pushed | Включено |
 | Require conversation resolution before merging | Включено |
 | Require linear history | Выключено |
-| Require status checks to pass | Пока выключено |
+| Require status checks to pass | Включено: `lint`, `secrets` (GitHub Actions) |
 
 В настройках репозитория `Automatically delete head branches` включено.
 
@@ -138,7 +138,29 @@ To https://github.com/qorvexel/app-conf-project-pcpulse.git
 error: failed to push some refs to 'https://github.com/qorvexel/app-conf-project-pcpulse.git'
 ```
 
-TODO (модуль 3, практика №5): после появления CI включить Require status checks to pass и сделать обязательными проверки линтера и тестов.
+- Require status checks to pass — включено (практика №5, 2026-12-11): обязательные проверки `lint` и `secrets` — джобы workflow `.github/workflows/ci.yml`, источник GitHub Actions. Require branches to be up to date before merging не отмечено. Обязательные `test` и `build` добавятся на практике №6.
+
+## Как запустить линтеры локально
+
+Те же проверки, что джоб `lint` в CI. После `uv sync --locked` запускайте перед push:
+
+```bash
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy .
+```
+
+В Windows PowerShell, если uv не в PATH, используйте `py -m uv` вместо `uv`.
+
+Замечания формата исправляет `uv run ruff format .` — затем отдельный коммит `style:`.
+Для Pydantic Settings подключён плагин `pydantic.mypy` в `pyproject.toml`.
+CI устанавливает dev-зависимости из `uv.lock`; версия Python — из `.python-version`.
+
+Джоб `secrets` отдельно запускает gitleaks 8.28.0 по текущим файлам:
+`docker run --rm -v "$PWD:/repo:ro" -w /repo zricethezav/gitleaks:v8.28.0 dir . --redact --no-banner --no-color -v`.
+В PowerShell для тома используйте `-v "${PWD}:/repo:ro"`.
+Полная история в CI не сканируется; для её проверки нужен отдельный запуск.
+Локальный pre-commit из практики №4 сохраняется без изменений.
 
 ## Как запустить тесты
 
