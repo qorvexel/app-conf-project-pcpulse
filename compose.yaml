@@ -1,6 +1,10 @@
 services:
   app:
     build: .
+    command:
+      - /bin/sh
+      - -c
+      - alembic upgrade head && exec uvicorn main:app --host 0.0.0.0 --port 8000
     ports:
       - "${APP_PORT:-8000}:8000"
     environment:
