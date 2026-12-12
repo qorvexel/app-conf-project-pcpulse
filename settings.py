@@ -15,7 +15,7 @@ class Settings(BaseSettings):
 
     app_env: Literal["dev", "prod"] = "dev"
     database_url: str = Field(min_length=1)
-    db_connect_timeout: int = 3
+    db_connect_timeout: int = Field(default=3, ge=1, le=30)
 
 
 settings = Settings()
