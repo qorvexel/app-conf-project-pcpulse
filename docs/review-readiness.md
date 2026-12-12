@@ -193,7 +193,6 @@ prod /docs 404; /redoc 404; /openapi.json 404
 
 `uv tool run pre-commit validate-config` прошёл. В `uv tool run pre-commit run --all-files` пять обычных хуков Passed; Gitleaks не запустился: Executable docker not found. Полный pre-commit не пройден. Старый Windows-прогон шести хуков на c5b2ec2 сюда не засчитывается. Никаких новых контейнеров, пробных ключей или фоновых серверов в этом этапе не создавалось.
 
-
 ## Встречное ревью BookNest
 
 qorvexel завершил повторное внешнее ревью PR №3 на 59aa762d2698426d45c8bc8398ba6918eccccf88:

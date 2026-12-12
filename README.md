@@ -118,4 +118,3 @@ Dockerfile использует Python 3.11-slim в двух стадиях. В 
   - один отчёт — `GET /api/v1/reports/{id}`
   - изменение отчёта — `PUT /api/v1/reports/{id}`
   - удаление отчёта — `DELETE /api/v1/reports/{id}`
-

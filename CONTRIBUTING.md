@@ -194,4 +194,3 @@ TODO (модуль 3): тестов пока нет, раздел появитс
 - Чувильчиков Кирилл — [@n1ftyz](https://github.com/n1ftyz), разработчик.
 - Канал общения — [Issues](https://github.com/qorvexel/app-conf-project-pcpulse/issues) и [обсуждения PR](https://github.com/qorvexel/app-conf-project-pcpulse/pulls) этого репозитория.
 - Срок ответа — 24 часа.
-

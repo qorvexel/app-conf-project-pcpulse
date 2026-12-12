@@ -83,9 +83,7 @@ Veissez проверил документы и diff, выполнил uv sync --
 
 Внешний проверяющий обнаружил принятие DB_CONNECT_TIMEOUT=0. В [afe9bd4](https://github.com/qorvexel/app-conf-project-pcpulse/commit/afe9bd48adc7c30a663f0debc03de9dfff84c0b3) параметр ограничен целыми 1–30 секундами, умолчание 3; Compose по-прежнему не передаёт его явно. Ошибочные значения отклоняются при старте. Первоначальная валидация проверена отдельно от Docker-прогона c5b2ec2. Последующее повторное ревью 1da2bd2 приведено ниже. Проверки основной ветки после интеграции ещё не выполнялись.
 
-
 ## Актуализация доказательств 12.12.2026 (PR №17)
-
 
 Предыдущие записи об отсутствии независимого Docker относятся к прежнему этапу. [Кирилл на Windows c5b2ec2](https://github.com/qorvexel/app-conf-project-pcpulse/pull/12#issuecomment-7640984593) выполнил отдельный запуск, пробный коммит и скан 38 коммитов. [Veissez на runner c5b2ec2](https://github.com/qorvexel/app-conf-project-pcpulse/pull/12#pullrequestreview-6309432093) независимо подтвердил контейнеры и скан 48 коммитов доступных refs; [Арсений](https://github.com/qorvexel/app-conf-project-pcpulse/pull/12#issuecomment-7639386604) отдельно проверил 38 коммитов указанной ветки. Диапазоны и исполнители не смешиваются.
 
