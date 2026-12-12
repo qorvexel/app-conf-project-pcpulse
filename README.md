@@ -47,7 +47,7 @@ Swagger UI: http://localhost:8000/docs. База доступна приложе
 
 ### Окружения и настройки
 
-Настройки приложения находятся в settings.py. DATABASE_URL — обязательная непустая строка без умолчания; APP_ENV — dev или prod, умолчание dev; DB_CONNECT_TIMEOUT — 3 секунды. POSTGRES_PASSWORD и APP_PORT читает Compose. DB_CONNECT_TIMEOUT в Compose не передаётся: действует умолчание, закомментированный пример относится к локальному запуску.
+Настройки приложения находятся в settings.py. DATABASE_URL — обязательная непустая строка без умолчания; APP_ENV — dev или prod, умолчание dev; DB_CONNECT_TIMEOUT — целое число от 1 до 30 секунд включительно, умолчание 3. Значения вне диапазона отклоняются при старте с ошибкой валидации db_connect_timeout. POSTGRES_PASSWORD и APP_PORT читает Compose. DB_CONNECT_TIMEOUT в Compose не передаётся: действует умолчание, закомментированный пример относится к локальному запуску.
 
 В PowerShell переключение без пересборки:
 
