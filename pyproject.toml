@@ -1,0 +1,20 @@
+[project]
+name = "pcpulse"
+# Версия API задаётся в main.py; это поле приложением не используется.
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.166.0",
+    "psycopg[binary]>=3.3.10",
+    "pydantic-settings>=2.16.4",
+    "uvicorn[standard]>=0.56.0",
+]
+
+[dependency-groups]
+dev = [
+    "mypy==2.4.0",
+    "ruff==0.17.1",
+]
+
+[tool.mypy]
+plugins = ["pydantic.mypy"]
