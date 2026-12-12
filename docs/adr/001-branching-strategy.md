@@ -35,7 +35,7 @@ Trunk-Based Development допускает PR с короткоживущими 
 
 ## Решение
 
-Выбран GitHub Flow. Замечания внешнего ревьюера учтены, после повторного ревью ADR принят.
+Выбран GitHub Flow. Замечания внешнего ревьюера учтены, после повторного ревью ADR принят. [Approve Veissez для 201ec34](https://github.com/qorvexel/app-conf-project-pcpulse/pull/6#pullrequestreview-6269348877); PR №6 слит.
 
 Схема: `main` → рабочая ветка от актуального `main` → PR в `main` → ревью напарника → слияние в `main`. Постоянную develop не создаём.
 
