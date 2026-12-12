@@ -112,7 +112,7 @@ git push origin docs/contributing-rules
 | Dismiss stale pull request approvals when new commits are pushed | Включено |
 | Require conversation resolution before merging | Включено |
 | Require linear history | Выключено |
-| Require status checks to pass | Включено: `lint`, `secrets` (GitHub Actions) |
+| Require status checks to pass | Включено: `lint`, `secrets`, `test`, `build` (GitHub Actions) |
 
 В настройках репозитория `Automatically delete head branches` включено.
 
@@ -148,11 +148,12 @@ To https://github.com/qorvexel/app-conf-project-pcpulse.git
 error: failed to push some refs to 'https://github.com/qorvexel/app-conf-project-pcpulse.git'
 ```
 
-- Require status checks to pass — включено (практика №5, 2026-12-11): обязательные проверки `lint` и `secrets` — джобы workflow `.github/workflows/ci.yml`, источник GitHub Actions. Require branches to be up to date before merging не отмечено. Обязательные `test` и `build` добавятся на практике №6.
+- Require status checks to pass — включено: обязательные проверки `lint`, `secrets`, `test`, `build` — задания `.github/workflows/ci.yml`, источник GitHub Actions. `test` и `build` обязательны с 2026-12-12. Require branches to be up to date before merging выключено.
+- `publish` не является обязательной проверкой: он запускается только при push в main после слияния.
 
 ## Как запустить линтеры локально
 
-Те же проверки, что джоб `lint` в CI. После `uv sync --locked` запускайте перед push:
+Те же проверки, что задание `lint` в CI. После `uv sync --locked` запускайте перед push:
 
 ```bash
 uv run ruff check .
@@ -166,27 +167,102 @@ uv run mypy .
 Для Pydantic Settings подключён плагин `pydantic.mypy` в `pyproject.toml`.
 CI устанавливает dev-зависимости из `uv.lock`; версия Python — из `.python-version`.
 
-Джоб `secrets` отдельно запускает gitleaks 8.28.0 по текущим файлам:
-`docker run --rm -v "$PWD:/repo:ro" -w /repo zricethezav/gitleaks:v8.28.0 dir . --redact --no-banner --no-color -v`.
+Задание `secrets` отдельно запускает gitleaks 8.28.0 по текущим файлам:
+
+```bash
+docker run --rm -v "$PWD:/repo:ro" -w /repo zricethezav/gitleaks:v8.28.0 dir . --redact --no-banner --no-color -v
+```
+
 В PowerShell для тома используйте `-v "${PWD}:/repo:ro"`.
 Полная история в CI не сканируется; для её проверки нужен отдельный запуск.
 Локальный pre-commit из практики №4 сохраняется без изменений.
 
-## Как запустить тесты
+## Как запустить тесты локально
 
-TODO (модуль 3): тестов пока нет, раздел появится вместе с ними.
+Нужны uv, Docker и отдельная PostgreSQL 16. Рабочую БД не используйте.
+Сначала установите зависимости:
+
+```bash
+uv sync --locked
+```
+
+На Windows при отсутствии uv в PATH используйте `py -m uv`.
+
+### Подготовка тестовой БД
+
+Запустите одноразовый контейнер. Команды одинаковы для bash и PowerShell:
+
+```bash
+docker run -d --name pcpulse-p6-test -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432:5432 postgres:16
+docker exec pcpulse-p6-test pg_isready -h 127.0.0.1 -U postgres
+```
+
+Повторяйте вторую команду до `accepting connections`.
+Если имя контейнера или порт заняты, выберите другие
+и согласованно замените их во всех командах.
+
+Пароль postgres относится только к этой одноразовой БД.
+Перед запуском следующих команд замените `<пароль>` на postgres.
+
+### Windows PowerShell
+
+```powershell
+$env:DATABASE_URL = "postgresql://postgres:<пароль>@127.0.0.1:55432/postgres"
+py -m uv run alembic upgrade head
+py -m uv run pytest --cov --cov-report=term-missing
+```
+
+### Bash
+
+```bash
+export DATABASE_URL="postgresql://postgres:<пароль>@127.0.0.1:55432/postgres"
+uv run alembic upgrade head
+uv run pytest --cov --cov-report=term-missing
+```
+
+Ожидаются успешные миграции, таблица покрытия и `5 passed`.
+Повторный upgrade на той же БД не применяет миграцию заново.
+
+### Очистка
+
+После проверки удалите только созданный тестовый контейнер и его том:
+
+```bash
+docker rm -fv pcpulse-p6-test
+```
+
+Уберите адрес из окружения.
+
+PowerShell:
+
+```powershell
+Remove-Item Env:DATABASE_URL
+```
+
+Bash:
+
+```bash
+unset DATABASE_URL
+```
+
+Без Docker можно использовать отдельную доступную PostgreSQL 16.
+Без БД положительный health и применение миграций не проверяются.
+Генерация SQL без подключения — `uv run alembic upgrade head --sql`
+с заданным тестовым DATABASE_URL.
+
+Подробности решения — в docs/adr/005-testing-and-build.md, пункт 6.
 
 ## Встречи команды
 
-- Частота: перед каждой практикой и после её завершения
-- Канал связи: [GitHub Issues](https://github.com/qorvexel/app-conf-project-pcpulse/issues) и обсуждения PR
-- Время ответа на сообщения: в течение 24 часов
+- Частота: перед каждой практикой и после её завершения.
+- Канал связи: [GitHub Issues](https://github.com/qorvexel/app-conf-project-pcpulse/issues) и обсуждения PR.
+- Время ответа на сообщения: в течение 24 часов.
 
 ## Разрешение конфликтов
 
-1. Обсуждение в команде
-2. Голосование (большинство голосов)
-3. Если не можем решить — обращаемся к преподавателю
+1. Обсуждение в команде.
+2. Голосование (большинство голосов).
+3. Если не можем решить — обращаемся к преподавателю.
 
 ## Контакты
 
