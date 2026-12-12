@@ -55,3 +55,9 @@ def test_migrations_applied() -> None:
 
     tables = {row[0] for row in rows}
     assert {"alembic_version", "reports"} <= tables
+
+
+def test_report_statuses() -> None:
+    response = client.get("/reports/statuses")
+    assert response.status_code == 200
+    assert response.json() == {}
