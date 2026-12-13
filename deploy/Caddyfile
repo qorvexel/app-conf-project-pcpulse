@@ -1,0 +1,4 @@
+# Local HTTPS: Caddy selects its internal CA automatically for localhost.
+{$DOMAIN} {
+    reverse_proxy app:8000
+}
