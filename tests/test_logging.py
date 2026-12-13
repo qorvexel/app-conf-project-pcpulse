@@ -6,9 +6,7 @@ from fastapi.testclient import TestClient
 from main import app
 
 
-def test_request_id_is_returned_and_logged(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
+def test_request_id_is_returned_and_logged(capsys: pytest.CaptureFixture[str]) -> None:
     with TestClient(app) as client:
         response = client.get(
             "/version", headers={"X-Request-ID": "pcpulse-test-request"}
