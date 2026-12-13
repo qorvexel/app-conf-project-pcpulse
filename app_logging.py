@@ -1,4 +1,4 @@
-"""Структурированные логи: JSON и контекст HTTP-запроса."""
+"""Structured request logging with optional persistent file output."""
 
 import logging
 import re
@@ -9,9 +9,13 @@ import structlog
 from fastapi import Request, Response
 from fastapi.responses import JSONResponse
 
+from persistent_logging import configure_file_logger
 from settings import settings
 
 REQUEST_ID_RE = re.compile(r"[A-Za-z0-9._-]{1,64}")
+
+if settings.log_file is not None:
+    configure_file_logger(settings.log_file, settings.log_level)
 
 structlog.configure(
     processors=[
@@ -24,18 +28,21 @@ structlog.configure(
     wrapper_class=structlog.make_filtering_bound_logger(
         logging.getLevelNamesMapping()[settings.log_level]
     ),
+    logger_factory=(
+        structlog.stdlib.LoggerFactory()
+        if settings.log_file is not None
+        else structlog.PrintLoggerFactory()
+    ),
 )
-log = structlog.get_logger()
+log = structlog.get_logger("pcpulse")
 
 
 async def request_context(
     request: Request,
     call_next: Callable[[Request], Awaitable[Response]],
 ) -> Response:
-    """Добавляет Request ID в логи и заголовок ответа."""
     incoming = request.headers.get("x-request-id", "")
     request_id = incoming if REQUEST_ID_RE.fullmatch(incoming) else uuid.uuid4().hex
-
     structlog.contextvars.clear_contextvars()
     structlog.contextvars.bind_contextvars(
         request_id=request_id,

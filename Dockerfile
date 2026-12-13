@@ -10,7 +10,7 @@ RUN UV_HTTP_CONNECT_TIMEOUT=60 UV_HTTP_TIMEOUT=120 UV_HTTP_RETRIES=5 UV_CONCURRE
 
 FROM python:${PYTHON_VERSION}-slim
 
-RUN useradd --create-home appuser
+RUN useradd --create-home appuser && mkdir -p /var/log/pcpulse && chown appuser:appuser /var/log/pcpulse
 
 WORKDIR /app
 COPY --from=builder /app/.venv /app/.venv
