@@ -10,8 +10,6 @@ services:
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - proxy_data:/data
-    depends_on:
-      - app
 
   app:
     image: ${APP_IMAGE:?set APP_IMAGE in .env}:${APP_TAG:?set APP_TAG in .env}
@@ -19,7 +17,7 @@ services:
     command:
       - /bin/sh
       - -c
-      - alembic upgrade head && exec uvicorn main:app --host 0.0.0.0 --port 8000 --no-access-log
+      - alembic upgrade head && exec python -m deploy.start_app
     environment:
       APP_ENV: prod
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
@@ -30,6 +28,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      proxy:
+        condition: service_started
+        restart: true
     logging:
       driver: local
       options:
