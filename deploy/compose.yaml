@@ -23,7 +23,10 @@ services:
     environment:
       APP_ENV: prod
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      LOG_FILE: /var/log/pcpulse/app.jsonl
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/app
+    volumes:
+      - app_logs:/var/log/pcpulse
     depends_on:
       db:
         condition: service_healthy
@@ -51,3 +54,4 @@ services:
 volumes:
   pgdata:
   proxy_data:
+  app_logs:
