@@ -438,6 +438,8 @@ docker compose --env-file deploy/.env -f deploy/compose.yaml exec -T app tail -n
 
 docker compose --env-file deploy/.env -f deploy/compose.yaml exec -T app sh -c 'grep -H -F -- "$1" /var/log/pcpulse/app.jsonl*' sh published-persistent-before
 
+Поиск охватывает текущий app.jsonl и имеющиеся резервные app.jsonl.1–app.jsonl.4; grep -F трактует Request ID как строку, grep -H показывает файл. После удаления старых записей ротацией или удаления тома поиск их не восстановит.
+
 Access-log Uvicorn отключён.
 Стартовые сообщения Uvicorn и Alembic могут оставаться текстовыми.
 
@@ -605,10 +607,7 @@ LOG_FILE описан здесь как последующее расширен�
 Схема показывает локально реализованный состав.
 Публичный домен и VPS — целевой этап, ещё не развёрнутый.
 
-```
-
-Поиск охватывает текущий app.jsonl и имеющиеся резервные app.jsonl.1–app.jsonl.4; grep -F трактует Request ID как строку, grep -H показывает файл. После удаления старых записей ротацией или удаления тома поиск их не восстановит.
-mermaid
+```mermaid
 flowchart TD
     user["Пользователь: localhost сейчас, публичный домен позже"]
     proxy["Caddy: TLS завершается здесь"]
