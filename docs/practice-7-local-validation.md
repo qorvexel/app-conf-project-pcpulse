@@ -25,7 +25,7 @@
 | JSON в stdout app | request finished; request_id=pcpulse-p7-new-image; method=GET; path=/health; status=200; level=info; timestamp=2026-12-13T01:54:27.293404Z |
 | Автоперезапуск нового app | После kill -TERM 1 RestartCount вырос 0 → 1; health снова 200 без ручного restart/up |
 | Prod OpenAPI | /docs, /redoc, /openapi.json — все 404 через прокси |
-| Состояние после возврата | app, db, proxy — Healthy; app работает на новом SHA-теге |
+| Состояние после возврата | app и db — Healthy; proxy — Up/Running, собственного healthcheck нет; /health через proxy — 200; app работает на новом SHA-теге |
 | Host ports | В compose ps опубликованы только proxy:80/443; app:8000 и db:5432 без host mapping |
 | Git | git status --short в отдельном клоне пуст |
 
