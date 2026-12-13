@@ -1,5 +1,4 @@
-# Временный локальный сертификат: ситуация I, без VPS.
+# Local HTTPS: Caddy selects its internal CA automatically for localhost.
 {$DOMAIN} {
-    tls internal
     reverse_proxy app:8000
 }

@@ -53,6 +53,7 @@ def test_missing_database_url(tmp_path: Path) -> None:
     [
         ("DATABASE_URL", "", "database_url"),
         ("APP_ENV", "invalid", "app_env"),
+        ("LOG_LEVEL", "bogus", "log_level"),
         ("DB_CONNECT_TIMEOUT", "0", "db_connect_timeout"),
         ("DB_CONNECT_TIMEOUT", "-1", "db_connect_timeout"),
         ("DB_CONNECT_TIMEOUT", "31", "db_connect_timeout"),
