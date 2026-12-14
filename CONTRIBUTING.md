@@ -266,7 +266,7 @@ unset DATABASE_URL
 
 ## Контакты
 
-- Судец-Ребров Арсений — [@qorvexel](https://github.com/qorvexel), тимлид и Tech Lead.
-- Чувильчиков Кирилл — [@n1ftyz](https://github.com/n1ftyz), разработчик.
+- qorvexel — [@qorvexel](https://github.com/qorvexel), тимлид и Tech Lead.
+- n1ftyz — [@n1ftyz](https://github.com/n1ftyz), разработчик.
 - Канал общения — [Issues](https://github.com/qorvexel/app-conf-project-pcpulse/issues) и [обсуждения PR](https://github.com/qorvexel/app-conf-project-pcpulse/pulls) этого репозитория.
 - Срок ответа — 24 часа.
