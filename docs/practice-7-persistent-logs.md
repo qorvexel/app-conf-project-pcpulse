@@ -48,7 +48,7 @@ docker compose --env-file deploy/.env -f deploy/compose.yaml exec -T app tail -n
 
 
 
-\## Личная проверка Арсения
+\## Личная проверка qorvexel
 
 
 
@@ -80,7 +80,7 @@ docker compose --env-file deploy/.env -f deploy/compose.yaml exec -T app tail -n
 
 &#x20; 2026-12-13T02:33:02.137232Z.
 
-\- Исходные подтверждения — снимки Windows-вывода Арсения.
+\- Исходные подтверждения — снимки Windows-вывода qorvexel.
 
 
 
