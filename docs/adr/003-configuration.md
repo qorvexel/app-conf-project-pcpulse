@@ -151,6 +151,12 @@ Veissez обнаружил отсутствие границ DB_CONNECT_TIMEOUT:
 
 [ADR 001](001-branching-strategy.md) — ветки и ревью. [ADR 002](002-dependency-manager.md) — uv и lock-файл.
 
+## Подтверждение prod на VPS — 2026-12-14
+
+Текущая серверная конфигурация подтверждена авторскими проверками qorvexel в [отчёте VPS](../practice-7-vps-verification.md): APP_ENV=prod, LOG_LEVEL=INFO, LOG_FILE=/var/log/pcpulse/app.jsonl; DATABASE_URL задаётся через серверный deploy/.env, содержимое не публикуется. Права файла — 600, владелец pcpulse; /health=200 подтверждает доступную БД. /docs, /redoc, /openapi.json=404: вариант (а) остаётся в силе. [Приёмка по URL 8.1–8.2](https://github.com/qorvexel/app-conf-project-pcpulse/pull/29#issuecomment-7683596726) завершена; [ADR 006 принят](https://github.com/qorvexel/app-conf-project-pcpulse/pull/32).
+
+Фразы выше о будущем сервере относятся к прежнему локальному этапу. Нового runtime-прогона при актуализации нет. Секреты и DSN не публикуются; внешний аудит прав и всех prod-параметров этим не заявляется.
+
 ## История изменений
 
 | Дата | Статус | Изменение | Автор |
@@ -160,7 +166,7 @@ Veissez обнаружил отсутствие границ DB_CONNECT_TIMEOUT:
 | 2026-12-11 | Предложено | Учтён Comment Veissez по ADR 003: актуализирован статус ревью n1ftyz, добавлены ссылка на внешнее рассмотрение и ответ автора; независимый Docker-запуск не заявляется | qorvexel |
 | 2026-12-12 | Предложено | Ограничен DB_CONNECT_TIMEOUT, записаны независимый runner Veissez и актуальные сканы с отдельными диапазонами; повторное ревью ожидается | qorvexel |
 | 2026-12-13 | Принято | Практика №7, ADR 006: LOG_LEVEL с валидацией; APP_ENV=prod и DATABASE_URL из deploy/.env проверены только локально на старом образе, docs/redoc/openapi=404. VPS и .env=600 ещё не подтверждены | qorvexel |
-
+| 2026-12-14 | Принято | Значения prod подтверждены на VPS по отчёту qorvexel (ADR 006, практика №7): APP_ENV=prod, DATABASE_URL из серверного deploy/.env, LOG_LEVEL=INFO; /docs, /redoc, /openapi.json выключены по варианту (а); секреты не публикуются, права .env=600 | qorvexel |
 
 ## Актуализация доказательств 12.12.2026 (PR №17)
 
@@ -169,6 +175,7 @@ Veissez обнаружил отсутствие границ DB_CONNECT_TIMEOUT:
 Дефект DB_CONNECT_TIMEOUT исправлен **в PR №12**, SHA 1da2bd286a65bfb096d1a5c9a0c14a4310b143d2: Field(default=3, ge=1, le=30), диапазон 1–30 включительно. [Повторный Approve n1ftyz](https://github.com/qorvexel/app-conf-project-pcpulse/pull/12#pullrequestreview-6309663803) подтверждает импорт и статические проверки. [Повторный Approve Veissez](https://github.com/qorvexel/app-conf-project-pcpulse/pull/12#pullrequestreview-6309662240) подтверждает новый независимый контейнерный прогон исправления: default/1/3/30 приняты; 0/-1/31/строка отклонены без входных данных в ошибке; /health 200→503→200, dev/prod и очистка. Это результаты Veissez, не новый запуск n1ftyz.
 
 После слияния №12, №9 и №14 исправление тайм-аута получено через main 2ec4acafb0b428f202e2deff28e9ce5317d9c389. Ветка №17 синхронизирована с этой базой; код, зависимости, lock, Docker/Compose, pre-commit и workflow сохранены из main. ADR 003/004 остаются «Предложено»; принятие — отдельный №16. Проверки каждого участника из итогового main ещё предстоят.
+
 
 ## Основания отдельного принятия, 2026-12-12
 
