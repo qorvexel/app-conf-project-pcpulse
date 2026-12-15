@@ -92,7 +92,7 @@ pcpulse-p7-server-94aa4140 в Windows TEMP.
 | Критерий | A: участник запускает скрипт | B: deploy в CI после publish | C: сервер проверяет обновления |
 |---|---|---|---|
 | Запуск и ветка | После merge в main и успешного publish участник задаёт полный SHA-тег | Job на push в main после успешного publish | Задание на сервере определяет новую опубликованную версию main |
-| Время до новой версии | Ожидание участника плюс скрипт; merge → версия пока не измерено | Очередь CI, publish, SSH и скрипт; для проекта не измерено | Publish, ожидание проверки и скрипт; для проекта не измерено |
+| Время до новой версии | Измерено 2026-12-15: merge -> подтвержденная версия 421.92 с, включая ожидание; скрипт 12.49 с | Очередь CI, publish, SSH и скрипт; для проекта не измерено | Publish, ожидание проверки и скрипт; для проекта не измерено |
 | Секреты | prod-файл на сервере; SSH-ключ участника для VPS | prod-файл на сервере; deploy-ключ, known_hosts, адрес и пользователь в GitHub Secrets | prod-файл на сервере; для публичного образа вход в реестр не требуется |
 | Входящий SSH для доставки | От ноутбука участника | От раннера GitHub | Не требуется для самой проверки обновлений; административный SSH остаётся |
 | Контроль результата | Exit скрипта, его вывод и health через прокси | Результат job и health, история в Actions | Журнал задания или службы; отдельно нужны контроль ошибок и уведомления |
@@ -315,9 +315,11 @@ GitHub deploy-секреты и job deploy не требуются.
 
 ### 5. Версия, запуск и откат
 
-Текущий проверенный опубликованный образ:
+Текущий проверенный опубликованный образ (2026-12-15):
 
-ghcr.io/qorvexel/app-conf-project-pcpulse:sha-3949230984f4203dc6c6efd7b0edad4d74a50154
+ghcr.io/qorvexel/app-conf-project-pcpulse:sha-b6eec22720da8a1f1d806ccab9ee00ecff8b1fd0
+
+Digest publish: sha256:10352db68d25155390750c036df5b23f70992fac22cdd2bc05ad3df2830c0215. Источник и границы измерений: [итог PR 35](https://github.com/qorvexel/app-conf-project-pcpulse/pull/35#issuecomment-7744058030). 2026-12-15T17:51:00.731909763Z qorvexel после сравнения фактического image с ghcr.io/qorvexel/app-conf-project-pcpulse:sha-b6eec22720da8a1f1d806ccab9ee00ecff8b1fd0 и отдельного HTTPS /health без -k (healthy/database ok, curl --fail exit 0) записал и прочитал обратно $HOME/.local/state/pcpulse/last-successful-tag.txt. Получен полный sha-b6eec22720da8a1f1d806ccab9ee00ecff8b1fd0. Запись после успешного обновления подтверждена; это ручная процедура, не автоматическая функция deploy.sh. Содержимое .env не выводилось.
 
 APP_TAG хранится в deploy/.env.
 Образ получен через docker pull и развёрнут скриптом с exit 0.
@@ -344,7 +346,7 @@ sh deploy/deploy.sh sha-<полный SHA прежнего проверенно�
 Первоначальная запись подтверждена на Windows: см. [историческое подтверждение](#подтверждение-первоначальной-записи-рабочего-тега).
 На новом VPS после проверки image и отдельного /health=200 записан и прочитан полный тег 3949230 по указанному Linux-пути.
 При ошибке pull несуществующего SHA-тега контрольная сумма файла сохранилась, скрипт вернул 1 и восстановил APP_TAG; фактический образ 3949230 и /health=200 отдельно проверены.
-Это проверка только отказа скачивания. Отказ готовности новой запущенной версии, несколько отказов подряд и обновление записи при каждом успешном переключении не испытаны.
+Это проверка только отказа скачивания. Отказ готовности новой запущенной версии и несколько отказов подряд не испытаны. Отдельная запись после успешного обновления b6eec22 подтверждена 2026-12-15; обновление записи после каждого исторического переключения не заявляется.
 
 Порядок действий участника:
 1. Перед первым обновлением записать полный SHA-тег текущего контейнера только после проверки его image и ответа /health=200 через прокси.
@@ -385,7 +387,7 @@ sh deploy/deploy.sh sha-<полный SHA прежнего проверенно�
 Начальный замер 20.1481461 с включал паузу между вводом команд
 и не используется как точное время deploy.sh.
 
-Общий холодный старт и merge → работающая новая версия не измерены.
+Общий холодный старт отдельно не измерен. Merge -> подтвержденная работающая новая версия измерено 2026-12-15: 421.918660570 с (7 мин 1.92 с), включая CI/publish и ручные действия. Подробности нового прогона и его ограничения ниже.
 Откат кода не гарантирует откат схемы и данных БД.
 
 ### 6. Перезапуск и health-check
@@ -683,7 +685,7 @@ SSH на целевом VPS — административный доступ н
 | proxy | Опубликованы 80/443 | Публичные 80/443, DNS и firewall |
 | HTTPS | Временный локальный CA, curl -k | Let's Encrypt YE2; /health без -k с Windows — 200 |
 | Секреты | deploy/.env задаёт qorvexel | Файл pcpulse, права 600, значения не опубликованы |
-| Образ | Публичный GHCR, sha-3949230984f4203dc6c6efd7b0edad4d74a50154 | Полный SHA main после publish |
+| Образ | Публичный GHCR, sha-3949230984f4203dc6c6efd7b0edad4d74a50154 | Публичный GHCR, sha-b6eec22720da8a1f1d806ccab9ee00ecff8b1fd0; подтвержден 2026-12-15, [источник VPS](https://github.com/qorvexel/app-conf-project-pcpulse/pull/35#issuecomment-7744058030) |
 | restart | unless-stopped у всех трёх сервисов | То же |
 | healthcheck | app — HTTP health; db — pg_isready; proxy — без healthcheck | То же плюс внешняя проверка |
 | Логи | stdout и файл в app_logs | То же; архивирование отдельно не реализовано |
@@ -714,7 +716,7 @@ dc() {
 | 5.3 | Reverse-proxy | Сеть | 1, 2 | curl -I http://<домен>/health → 301/308 и Location HTTPS; HTTPS health → 200 | С Windows HTTP 308 → HTTPS, HTTPS health 200 |
 | 5.4 | HTTPS | Сеть | 1 | curl -Iv https://<домен>/health без -k → успешная проверка; openssl s_client с -connect <домен>:443 и -servername <домен> → проверить issuer и даты сертификата | Let's Encrypt YE2, даты проверены; curl с Windows без -k — 200 |
 | 5.5 | Переменные сервера | Поставка | 3 | stat -c '%a' deploy/.env → 600; dc config --quiet → exit 0; dc exec -T app printenv APP_ENV LOG_LEVEL LOG_FILE → prod, INFO, путь файла | На VPS: 600 pcpulse; config quiet прошёл; prod, INFO и путь файла проверены |
-| 5.6 | Скрипт или CI/CD стадия | Поставка | 4, 5 | sh deploy/deploy.sh sha-<полный SHA> → exit 0 и health through proxy:200 | На VPS exit 0, health 200; повторный запуск того же тега 1.92 с; доставка по merge не автоматическая |
+| 5.6 | Скрипт или CI/CD стадия | Поставка | 4, 5 | sh deploy/deploy.sh sha-<полный SHA> → exit 0 и health through proxy:200 | На VPS b6eec22 exit 0, image healthy, HTTPS 200; merge -> подтверждение 421.92 с, deploy 12.49 с. Окно успешных отсчетов 13.62 с, 18 ответов 502; позже 3 отдельных тайм-аута. Способ A ручной |
 | 5.7 | Автоперезапуск | Наблюдаемость | 6 | dc exec -T app sh -c 'kill -TERM 1'; затем docker inspect контейнера → RestartCount увеличился, health восстановился | На VPS 3949230: тот же ID, RestartCount 0 → 1, health восстановился |
 | 6.1 | Структурированное логирование | Наблюдаемость | 7 | dc logs --no-log-prefix --tail 100 app → события приложения разбираются как JSON | На VPS JSON файла: timestamp, level, event и контекст проверены; отдельный разбор всего stdout не заявлен |
 | 6.2 | Timestamp, level, Request ID, контекст | Наблюдаемость | 7 | curl -i -H 'X-Request-ID: adr006-check' https://<домен>/health; dc exec -T app sh -c 'grep -H -F -- "$1" /var/log/pcpulse/app.jsonl*' sh adr006-check → тот же ID, timestamp, level, method, path, status | Внешние accept-booknest-1 и accept-n1ftyz-1 сопоставлены с ответами и серверным JSON в приёмке 8.2; пользователя нет, авторизации нет |
@@ -802,3 +804,26 @@ dc() {
 2026-12-13 qorvexel на своём Windows проверил image работающего app: ghcr.io/qorvexel/app-conf-project-pcpulse:sha-3949230984f4203dc6c6efd7b0edad4d74a50154. Отдельный запрос /health через локальный Caddy вернул HTTP 200, curl exit 0. После проверок полный тег записан в %USERPROFILE%\.local\state\pcpulse\last-successful-tag.txt и прочитан обратно. Файл находится вне клона. Это подтверждает первоначальное создание записи; сохранение записи при неудачном обновлении и серверная процедура ещё не испытаны.
 
 Последующее подтверждение на новом VPS: первоначальная запись по Linux-пути создана и прочитана после проверки image и /health=200. При неудачном pull контрольная сумма файла не изменилась; дальнейшее ведение и все ветви процедуры не подтверждены. См. отчёт VPS.
+
+## Доставка PR 35, 2026-12-15 (измерено)
+
+[Исходная сводка прогона qorvexel](https://github.com/qorvexel/app-conf-project-pcpulse/pull/35#issuecomment-7744058030). GitHub-действия выполнены через встроенный браузер; SSH и внешние curl выполнял qorvexel. Полные журналы остаются у оператора, публикация является сводкой скриншотов.
+
+| Событие | Факт (2026-12-15, UTC) |
+|---|---|
+| Merge PR 35 | 17:27:43Z; b6eec22720da8a1f1d806ccab9ee00ecff8b1fd0 |
+| Publish | [CI 49602617003](https://github.com/qorvexel/app-conf-project-pcpulse/actions/runs/49602617003), все 5 jobs success; sha-b6eec22720da8a1f1d806ccab9ee00ecff8b1fd0 |
+| Digest образа | sha256:10352db68d25155390750c036df5b23f70992fac22cdd2bc05ad3df2830c0215 |
+| DEPLOY_START / END | 17:34:13.837803096Z / 17:34:26.326586908Z; exit 0; 12.488783812 с |
+| Фактический image | ghcr.io/qorvexel/app-conf-project-pcpulse:sha-b6eec22720da8a1f1d806ccab9ee00ecff8b1fd0; running, healthy |
+| Отдельная HTTPS-проверка | /health: 200, healthy/database ok, без -k; VERIFIED_AT=17:34:44.918660570Z |
+| Merge -> подтвержденная новая версия | 421.918660570 с, или 7 мин 1.92 с, включая CI, публикацию и ручное ожидание |
+
+Команды: git pull --ff-only; sh deploy/deploy.sh sha-b6eec22720da8a1f1d806ccab9ee00ecff8b1fd0; docker inspect pcpulse-prod-app-1 --format 'image={{.Config.Image}} status={{.State.Status}} health={{.State.Health.Status}}'; curl --fail --silent --show-error --max-time 15 -w '\nHTTP=%{http_code}\n' https://48-102-160-127.sslip.io/health. UTC start/end и stdout/stderr записаны в /home/pcpulse/p7-deploy-b6eec22.log. Compose показал proxy/db Running и recreate только app.
+
+Внешний журнал Windows: pcpulse-p7-update-20261215-202537.log, 17:25:40.5814299Z - 17:35:55.4888543Z. 18 ответов 502 с 17:34:20.6752530Z до 17:34:32.7637246Z; соседние успешные отсчеты 17:34:19.9541049Z и 17:34:33.5752063Z дают окно наблюдений 13.6211014 с. Это не точная длительность отказа: отметки записывались после запроса.
+
+После восстановления отдельно зарегистрированы HTTP=000 curl_exit=28 в 17:34:46.2023961Z, 17:34:50.2398296Z и 17:34:57.1421522Z, между ними были 200. Причина не установлена. Повторный внешний прогон с --max-time 5: 10/10 HTTP=200 curl_exit=0, 17:36:41.7248094Z - 17:36:52.7446494Z. Zero downtime не заявляется. VERIFIED_AT означает отдельное подтверждение после проверки image, не точное первое появление новой версии.
+
+
+Статус ADR остается «Принято». Исторические результаты и тексты внешних review выше относятся к указанным в них SHA. Наша приемка BookNest открыта; этот прогон ее не заменяет.

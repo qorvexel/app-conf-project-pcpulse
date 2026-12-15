@@ -134,7 +134,7 @@ Dockerfile использует Python 3.11-slim в двух стадиях. В 
 - [ADR 006: принято 2026-12-14](docs/adr/006-production-environment.md), отдельное принятие — [№32](https://github.com/qorvexel/app-conf-project-pcpulse/pull/32).
 - [Отчёт VPS и границы измерений](docs/practice-7-vps-verification.md).
 - [Внешняя приёмка по URL 8.1–8.2](https://github.com/qorvexel/app-conf-project-pcpulse/pull/29#issuecomment-7683596726); исполнители сетевых и серверных проверок разделены.
-- [Сервер практики №7, недостающие исходные выводы](https://github.com/qorvexel/app-conf-project-pcpulse/issues/33).
+- [Сервер практики №7, исходные выводы (issue закрыто)](https://github.com/qorvexel/app-conf-project-pcpulse/issues/33).
 
 Способ A: после успешного publish оператор вручную запускает скрипт с полным опубликованным SHA-тегом. На VPS из отдельного клона /home/pcpulse/pcpulse:
 
@@ -145,6 +145,6 @@ docker compose --env-file deploy/.env -f deploy/compose.yaml ps
 curl --fail-with-body --connect-timeout 10 --max-time 20 https://48-102-160-127.sslip.io/health
 ~~~
 
-Подставьте существующий опубликованный тег; номер документационного коммита сам по себе не доказывает его развёртывание. Последний подтверждённый работающий образ в отчёте — sha-3949230984f4203dc6c6efd7b0edad4d74a50154. Обновление документации в main не означает обновления VPS. В deploy/.env задаются DOMAIN, APP_IMAGE, APP_TAG и серверные секреты; содержимое файла не публикуется. Команды просмотра логов и безопасной процедуры отката — в п. 5/7 ADR 006.
+Подставьте существующий опубликованный тег; номер документационного коммита сам по себе не доказывает его развёртывание. Последний подтвержденный работающий образ на 2026-12-15: sha-b6eec22720da8a1f1d806ccab9ee00ecff8b1fd0. [Замер доставки PR 35](https://github.com/qorvexel/app-conf-project-pcpulse/pull/35#issuecomment-7744058030): merge -> отдельное подтверждение image/HTTPS 200 за 7 мин 1.92 с, сам скрипт 12.49 с. При пересоздании app наблюдались 502, позднее три отдельных тайм-аута; непрерывная доступность не заявляется. Внешний файл last-successful-tag.txt обновлен вручную после повторной проверки image/health в 17:51:00 UTC. Обновление документации в main не означает обновления VPS. В deploy/.env задаются DOMAIN, APP_IMAGE, APP_TAG и серверные секреты; содержимое файла не публикуется. Команды просмотра логов и безопасной процедуры отката — в п. 5/7 ADR 006.
 
 App/db не публикуют host ports; proxy публикует 80/443, SSH 22 — административный доступ. После deploy ожидаются healthy у app/db и Up у proxy; отдельного healthcheck у proxy нет. Сквозной client IP и остальные незавершённые проверки перечислены в ADR и отчёте, приёмка по URL их не закрывает.
