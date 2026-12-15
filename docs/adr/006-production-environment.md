@@ -685,7 +685,7 @@ SSH на целевом VPS — административный доступ н
 | proxy | Опубликованы 80/443 | Публичные 80/443, DNS и firewall |
 | HTTPS | Временный локальный CA, curl -k | Let's Encrypt YE2; /health без -k с Windows — 200 |
 | Секреты | deploy/.env задаёт qorvexel | Файл pcpulse, права 600, значения не опубликованы |
-| Образ | Публичный GHCR, sha-b6eec22720da8a1f1d806ccab9ee00ecff8b1fd0 (подтвержден 2026-12-15) | Полный SHA main после publish |
+| Образ | Публичный GHCR, sha-3949230984f4203dc6c6efd7b0edad4d74a50154 | Публичный GHCR, sha-b6eec22720da8a1f1d806ccab9ee00ecff8b1fd0; подтвержден 2026-12-15, [источник VPS](https://github.com/qorvexel/app-conf-project-pcpulse/pull/35#issuecomment-7744058030) |
 | restart | unless-stopped у всех трёх сервисов | То же |
 | healthcheck | app — HTTP health; db — pg_isready; proxy — без healthcheck | То же плюс внешняя проверка |
 | Логи | stdout и файл в app_logs | То же; архивирование отдельно не реализовано |
