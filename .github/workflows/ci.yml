@@ -45,7 +45,7 @@ jobs:
           docker run --rm
           -v "$GITHUB_WORKSPACE:/repo:ro"
           -w /repo
-          zricethezav/gitleaks:v8.28.0
+          ghcr.io/gitleaks/gitleaks:v8.28.0
           dir . --redact --no-banner --no-color -v
 
   test:
@@ -54,7 +54,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:16
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_PASSWORD: postgres # pragma: allowlist secret
         ports:
@@ -92,7 +92,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:16
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_PASSWORD: postgres # pragma: allowlist secret
         ports:
