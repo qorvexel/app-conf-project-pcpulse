@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from functools import lru_cache
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import (
@@ -155,12 +155,13 @@ def token_digest(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def current_user(db: Db, credentials: Credentials) -> User:
+def current_user(request: Request, db: Db, credentials: Credentials) -> User:
     if credentials is not None and len(credentials.credentials) <= 128:
         session = db.get(LoginSession, token_digest(credentials.credentials))
         if session is not None and session.expires_at > int(time.time()):
             user = db.get(User, session.user_id)
             if user is not None:
+                request.state.user_id = user.id
                 return user
     raise HTTPException(
         401, "Authentication required", headers={"WWW-Authenticate": "Bearer"}
@@ -202,7 +203,7 @@ def register(body: CredentialsBody, db: Db) -> User:
     tags=["auth"],
     responses={401: {"description": "Invalid username or password"}},
 )
-def login(body: CredentialsBody, db: Db) -> TokenView:
+def login(body: CredentialsBody, request: Request, db: Db) -> TokenView:
     """Issue a 24-hour opaque bearer session. Send it in Authorization: Bearer TOKEN."""
     user = db.scalar(select(User).where(User.username == body.username.lower()))
     # Spend the same password derivation effort for unknown users as for existing ones.
@@ -220,6 +221,7 @@ def login(body: CredentialsBody, db: Db) -> TokenView:
         )
     )
     save(db)
+    request.state.user_id = user.id
     return TokenView(access_token=token)
 
 
