@@ -13,6 +13,8 @@ def test_openapi_snapshot_matches_app() -> None:
 def test_openapi_documents_json_examples() -> None:
     for path in app.openapi()["paths"].values():
         for operation in path.values():
+            for parameter in operation.get("parameters", []):
+                assert "example" in parameter
             if "requestBody" in operation:
                 request = operation["requestBody"]["content"]["application/json"]
                 assert "example" in request
