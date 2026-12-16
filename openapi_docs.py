@@ -139,8 +139,11 @@ class DocumentedFastAPI(FastAPI):
                 {"200": {"version": self.version, "team": self.title}},
             ),
         ]
+        parameter_examples = {"limit": 20, "offset": 0, "report_id": 7}
         for path, method, request, responses in examples:
             operation = schema["paths"][path][method]
+            for parameter in operation.get("parameters", []):
+                parameter["example"] = parameter_examples[parameter["name"]]
             if request is not None:
                 content = operation["requestBody"]["content"]
                 content["application/json"]["example"] = request
