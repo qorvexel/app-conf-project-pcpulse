@@ -32,6 +32,14 @@ class Base(DeclarativeBase):
     pass
 
 
+class LegacyReport(Base):
+    """Keep the original table in metadata so autogenerate never proposes dropping it."""
+
+    __tablename__ = "reports"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(255))
+
+
 class User(Base):
     __tablename__ = "users"
     id: Mapped[int] = mapped_column(primary_key=True)
