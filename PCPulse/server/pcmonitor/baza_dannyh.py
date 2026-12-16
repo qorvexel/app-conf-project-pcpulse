@@ -1,45 +1,25 @@
 from functools import lru_cache
 from pathlib import Path
-import os
 import time
 
 import psycopg
 from psycopg.types.json import Jsonb
+from sqlalchemy.engine import make_url
 
-ROOT = Path(os.environ.get("PCMONITOR_ROOT", Path(__file__).resolve().parents[1]))
-
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS cache(
-    key TEXT PRIMARY KEY, saved DOUBLE PRECISION NOT NULL, payload JSONB NOT NULL
-);
-CREATE TABLE IF NOT EXISTS reports(
-    installation TEXT NOT NULL, id TEXT NOT NULL, started DOUBLE PRECISION NOT NULL,
-    title TEXT NOT NULL, report JSONB NOT NULL, samples JSONB NOT NULL,
-    PRIMARY KEY (installation, id)
-);
-CREATE INDEX IF NOT EXISTS reports_history ON reports(installation, started DESC, id DESC);
-CREATE TABLE IF NOT EXISTS profiles(
-    installation TEXT PRIMARY KEY, settings JSONB NOT NULL, hardware JSONB NOT NULL
-);
-CREATE TABLE IF NOT EXISTS data_migrations(name TEXT PRIMARY KEY);
-"""
+from settings import settings
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class BazaDannyh:
-    # Создаёт таблицы и применяет миграцию каталога один раз.
-    def __init__(self):
-        self.dsn = os.getenv("PCPULSE_DATABASE_URL", "")
-        with self.connect() as db:
-            db.execute("SELECT pg_advisory_xact_lock(1885564019)")
-            db.execute(SCHEMA)
-            if db.execute(
-                "INSERT INTO data_migrations VALUES ('parts_rank_v3') ON CONFLICT DO NOTHING RETURNING name"
-            ).fetchone():
-                db.execute((ROOT / "assets" / "katalog.sql").read_text(encoding="utf-8"))
-
-    # Открывает соединение с PostgreSQL с ограничением времени подключения.
+    # Не создаем таблицы при старте. Схему создает Alembic.
     def connect(self):
-        return psycopg.connect(self.dsn, connect_timeout=5, client_encoding="UTF8")
+        dsn = make_url(settings.database_url).set(drivername="postgresql")
+        return psycopg.connect(
+            dsn.render_as_string(hide_password=False),
+            connect_timeout=settings.db_connect_timeout,
+            client_encoding="UTF8",
+            options="-c search_path=desktop",
+        )
 
     # Добавляет отчёт и замеры в историю, пропуская повторную отправку того же сеанса.
     def sohranit_otchet(self, installation, sid, started, otchet, zamery):
