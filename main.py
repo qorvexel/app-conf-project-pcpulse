@@ -1,3 +1,4 @@
+from importlib import import_module
 from typing import Any
 
 import psycopg
@@ -90,6 +91,7 @@ app = PCPulseAPI(
 )
 app.middleware("http")(request_context)
 app.include_router(router)
+app.mount("/desktop", import_module("PCPulse.server.prilozhenie_servera").app)
 
 TEAM_NAME = "PCPulse"
 
