@@ -2,12 +2,14 @@
 
 import argparse
 import concurrent.futures
+import contextlib
 import json
 import math
 import secrets
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
@@ -23,6 +25,7 @@ def main() -> int:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
     base = f"http://127.0.0.1:{port}"
+    server_log = tempfile.TemporaryFile(mode="w+t", encoding="utf-8")
     process = subprocess.Popen(
         [
             sys.executable,
@@ -35,7 +38,7 @@ def main() -> int:
             str(port),
             "--no-access-log",
         ],
-        stdout=subprocess.DEVNULL,
+        stdout=server_log,
         stderr=subprocess.STDOUT,
     )
     token = ""
@@ -109,8 +112,15 @@ def main() -> int:
             print(json.dumps(result, sort_keys=True))
             return 0
         finally:
-            request(f"/api/v1/reports/{report['id']}", "DELETE")
-            request("/auth/logout", "POST")
+            with contextlib.suppress(OSError, urllib.error.URLError):
+                request(f"/api/v1/reports/{report['id']}", "DELETE")
+                request("/auth/logout", "POST")
+    except Exception:
+        server_log.seek(0)
+        for line in server_log:
+            if "QueuePool" in line or "TimeoutError" in line:
+                print(line.rstrip(), file=sys.stderr)
+        raise
     finally:
         process.terminate()
         try:
@@ -118,6 +128,7 @@ def main() -> int:
         except subprocess.TimeoutExpired:
             process.kill()
             process.wait()
+        server_log.close()
 
 
 if __name__ == "__main__":
