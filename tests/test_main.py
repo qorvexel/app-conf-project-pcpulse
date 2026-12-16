@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
@@ -74,3 +77,16 @@ def test_orm_metadata_matches_migrations() -> None:
             MigrationContext.configure(connection), Base.metadata
         )
     assert differences == [], differences
+
+
+def test_openapi_examples_and_validation_contract() -> None:
+    schema = app.openapi()
+    snapshot = json.loads(Path("docs/openapi.json").read_text(encoding="utf-8"))
+    assert snapshot == schema
+    for path in ("/auth/register", "/auth/login", "/api/v1/reports"):
+        operation = schema["paths"][path]["post"]
+        assert "example" in operation["requestBody"]["content"]["application/json"]
+        assert "400" in operation["responses"]
+        assert "422" not in operation["responses"]
+    response = schema["paths"]["/api/v1/reports"]["get"]["responses"]["200"]
+    assert response["content"]["application/json"]["example"]["limit"] == 20
