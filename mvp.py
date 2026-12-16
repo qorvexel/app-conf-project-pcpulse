@@ -175,6 +175,7 @@ def current_user(request: Request, db: Db, credentials: Credentials) -> User:
         401, "Authentication required", headers={"WWW-Authenticate": "Bearer"}
     )
 
+
 Authenticated = Annotated[User, Depends(current_user)]
 
 
