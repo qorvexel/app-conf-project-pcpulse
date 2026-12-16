@@ -6,3 +6,5 @@ runtime/
 *.exe
 *.dll
 *.pyd
+.venv/
+data/
