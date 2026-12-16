@@ -297,20 +297,24 @@ def list_reports(
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> ReportPage:
     """List only own reports, ordered by id; limit 1-100, offset >= 0."""
-    query = select(Report).where(Report.user_id == user.id)
-    reports = db.scalars(query.order_by(Report.id).offset(offset).limit(limit)).all()
-    total = (
-        db.scalar(
-            select(func.count()).select_from(Report).where(Report.user_id == user.id)
+    try:
+        query = select(Report).where(Report.user_id == user.id)
+        reports = db.scalars(query.order_by(Report.id).offset(offset).limit(limit)).all()
+        total = (
+            db.scalar(
+                select(func.count()).select_from(Report).where(Report.user_id == user.id)
+            )
+            or 0
         )
-        or 0
-    )
-    return ReportPage(
-        items=[ReportView.model_validate(report) for report in reports],
-        total=total,
-        limit=limit,
-        offset=offset,
-    )
+        return ReportPage(
+            items=[ReportView.model_validate(report) for report in reports],
+            total=total,
+            limit=limit,
+            offset=offset,
+        )
+    finally:
+        # Release the read connection before FastAPI serializes the response.
+        db.rollback()
 
 
 @router.get(
