@@ -25,8 +25,15 @@ def main() -> int:
     base = f"http://127.0.0.1:{port}"
     process = subprocess.Popen(
         [
-            sys.executable, "-m", "uvicorn", "main:app",
-            "--host", "127.0.0.1", "--port", str(port), "--no-access-log",
+            sys.executable,
+            "-m",
+            "uvicorn",
+            "main:app",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(port),
+            "--no-access-log",
         ],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.STDOUT,
@@ -38,7 +45,9 @@ def main() -> int:
         if token:
             headers["Authorization"] = "Bearer " + token
         data = json.dumps(body).encode() if body is not None else None
-        req = urllib.request.Request(base + path, data=data, headers=headers, method=method)
+        req = urllib.request.Request(
+            base + path, data=data, headers=headers, method=method
+        )
         with urllib.request.urlopen(req, timeout=15) as response:
             raw = response.read()
             return json.loads(raw) if raw else None
@@ -62,8 +71,11 @@ def main() -> int:
         assert isinstance(login, dict)
         token = login["access_token"]
         body = {
-            "title": "Performance sample", "cpu_percent": 40,
-            "gpu_percent": 80, "ram_percent": 50, "fps": 60,
+            "title": "Performance sample",
+            "cpu_percent": 40,
+            "gpu_percent": 80,
+            "ram_percent": 50,
+            "fps": 60,
         }
         report = request("/api/v1/reports", "POST", body)
         assert isinstance(report, dict)
@@ -87,8 +99,11 @@ def main() -> int:
             result = {
                 "environment": "isolated local API and test PostgreSQL",
                 "endpoint": "GET /api/v1/reports?limit=20&offset=0",
-                "clients": 100, "requests": len(timings), "errors": 0,
-                "p95_ms": round(p95, 2), "target_ms": 500,
+                "clients": 100,
+                "requests": len(timings),
+                "errors": 0,
+                "p95_ms": round(p95, 2),
+                "target_ms": 500,
                 "meets_target": p95 <= 500,
             }
             print(json.dumps(result, sort_keys=True))
