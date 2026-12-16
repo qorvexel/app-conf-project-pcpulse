@@ -81,6 +81,13 @@ def sobrat_menu(okno):
         okno.knopki_menu.append(knopka)
 
     stolbets.addStretch()
+    okno.podpis_akkaunta = QLabel("Аккаунт: " + okno.login)
+    okno.podpis_akkaunta.setWordWrap(True)
+    stolbets.addWidget(okno.podpis_akkaunta)
+    from PySide6.QtWidgets import QPushButton
+    okno.knopka_vyhoda = QPushButton("Выйти из аккаунта")
+    okno.knopka_vyhoda.clicked.connect(okno.vyiti_iz_akkaunta)
+    stolbets.addWidget(okno.knopka_vyhoda)
     okno.knopka_menu = knopka_menu("Свернуть меню", "collapse", okno.svernut_menu)
     stolbets.addWidget(okno.knopka_menu)
     okno.version_label = nadpis(f"v{VERSION}", muted=True, size=8)
@@ -355,7 +362,7 @@ def ekran_istorii(okno):
     okno.obnovit_istoriyu()
 
 
-# Собирает экран параметров ПК и подключения.
+# Собирает экран параметров ПК и информации об аккаунте.
 def ekran_nastroek(okno):
     razmetka = novaya_stranitsa(okno)
     okno.polya = {}
@@ -416,8 +423,11 @@ def ekran_nastroek(okno):
     )
     settings_row.addWidget(frame, 3, Qt.AlignmentFlag.AlignTop)
     api, col = kartochka()
-    col.addWidget(knopka("Открыть config.ini", okno.otkryt_nastroiki))
-    col.addWidget(knopka("Обновить настройки из файла", okno.primenit_nastroiki))
+    col.addWidget(nadpis("Аккаунт", size=12, bold=True))
+    col.addWidget(nadpis(okno.login))
+    opisanie = nadpis("Подключение к серверу настроено автоматически. Отчёты и параметры ПК сохраняются в вашем аккаунте.", muted=True)
+    opisanie.setWordWrap(True)
+    col.addWidget(opisanie)
     settings_row.addWidget(api, 2, Qt.AlignmentFlag.AlignTop)
     razmetka.addLayout(settings_row)
     razmetka.addStretch()
