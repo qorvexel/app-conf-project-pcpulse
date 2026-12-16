@@ -115,14 +115,14 @@ Dockerfile использует Python 3.11-slim в двух стадиях. В 
 | `GET /health` | `{"status":"healthy","database":"ok"}` (200); `{"status":"unhealthy","database":"unavailable"}` (503) | Проверка подключения к БД; без DATABASE_URL приложение не запускается |
 | `GET /version` | `{"version":"0.3.0","team":"PCPulse"}` | Версия приложения и команда |
 | `GET /docs` | Страница Swagger UI | В dev — Swagger UI (200), в prod — 404 |
-| `POST /auth/register` | 201: id, username; 409: занято; 422: валидация | JSON username/password, пароль от 10 символов |
+| `POST /auth/register` | 201: id, username; 409: занято; 400: валидация | JSON username/password, пароль от 10 символов |
 | `POST /auth/login` | 200: access_token, token_type, expires_in; 401: неверные данные | Токен действует 24 часа |
 | `GET /auth/me`, `POST /auth/logout` | 200: пользователь; 204: выход; 401: нет сессии | Authorization: Bearer TOKEN |
-| `POST /api/v1/reports` | 201: отчет; 401/409/422 | Создание, имя уникально для владельца |
-| `GET /api/v1/reports?limit=20&offset=0` | 200: items, total, limit, offset; 401/422 | Список только своих отчетов |
-| `GET /api/v1/reports/{id}` | 200: отчет; 401/404/422 | Чужой и отсутствующий id дают 404 |
-| `PUT /api/v1/reports/{id}` | 200: обновленный отчет; 401/404/409/422 | Полная замена полей |
-| `DELETE /api/v1/reports/{id}` | 204 без тела; 401/404/422 | Удаление своего отчета |
+| `POST /api/v1/reports` | 201: отчет; 401/409/400 | Создание, имя уникально для владельца |
+| `GET /api/v1/reports?limit=20&offset=0` | 200: items, total, limit, offset; 401/400 | Список только своих отчетов |
+| `GET /api/v1/reports/{id}` | 200: отчет; 401/404/400 | Чужой и отсутствующий id дают 404 |
+| `PUT /api/v1/reports/{id}` | 200: обновленный отчет; 401/404/409/400 | Полная замена полей |
+| `DELETE /api/v1/reports/{id}` | 204 без тела; 401/404/400 | Удаление своего отчета |
 
 Пример тела отчета: `{"title":"Game session","cpu_percent":40,"gpu_percent":80,"ram_percent":50,"fps":60,"duration_seconds":120}`. CPU/GPU/RAM целые 0–100, FPS необязателен (0–10000), длительность 0–604800 секунд. В dev откройте Swagger, зарегистрируйтесь, выполните login и вставьте access_token в **Authorize**, затем выполните CRUD. Токен и пароль в отчет/скриншот не включать. Отказавшие запросы возвращают JSON с detail, запросы имеют X-Request-ID. Неожиданная ошибка дает 500 без внутренних данных.
 
