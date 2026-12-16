@@ -164,7 +164,7 @@ docker compose --env-file deploy/.env -f deploy/compose.yaml ps
 curl --fail-with-body --connect-timeout 10 --max-time 20 https://48-102-160-127.sslip.io/health
 ~~~
 
-Подставьте существующий опубликованный тег; номер документационного коммита сам по себе не доказывает его развертывание. Последний подтвержденный работающий образ на 2026-12-15: sha-b6eec22720da8a1f1d806ccab9ee00ecff8b1fd0. [Замер доставки PR 35](https://github.com/qorvexel/app-conf-project-pcpulse/pull/35#issuecomment-7744058030): merge -> отдельное подтверждение image/HTTPS 200 за 7 мин 1.92 с, сам скрипт 12.49 с. При пересоздании app наблюдались 502, позднее три отдельных тайм-аута; непрерывная доступность не заявляется. Внешний файл last-successful-tag.txt обновлен вручную после повторной проверки image/health в 17:51:00 UTC. Обновление документации в main не означает обновления VPS. В deploy/.env задаются DOMAIN, APP_IMAGE, APP_TAG и серверные секреты; содержимое файла не публикуется. Команды просмотра логов и безопасной процедуры отката — в п. 5/7 ADR 006.
+Подставьте полный опубликованный SHA-тег из успешного main CI. В deploy/.env задаются DOMAIN, APP_IMAGE, APP_TAG и серверные секреты. После обновления проверьте фактический image, состояние контейнеров и HTTPS /health. Последний подтвержденный образ на 2026-12-15: sha-b6eec22720da8a1f1d806ccab9ee00ecff8b1fd0. Замеры доставки и перерыва доступности сохранены в [отчете VPS](docs/practice-7-vps-verification.md). Команды просмотра логов и процедура отката описаны в ADR 006, разделах 5 и 7.
 
 App/db не публикуют host ports; proxy публикует 80/443, SSH 22 — административный доступ. После deploy ожидаются healthy у app/db и Up у proxy; отдельного healthcheck у proxy нет. Сквозной client IP и остальные незавершенные проверки перечислены в ADR и отчете, приемка по URL их не закрывает.
 
@@ -192,7 +192,7 @@ App/db не публикуют host ports; proxy публикует 80/443, SSH 
 
 | Переменная | Кто задает и откуда взять | Правило для VPS |
 |---|---|---|
-| DOMAIN | qorvexel: выбранное DNS-имя, указывающее на VPS | Обязательна для Compose; текущее 48-102-160-127.sslip.io; вопрос соответствия имени заданию при строгом применении открыт |
+| DOMAIN | qorvexel: выбранное DNS-имя, указывающее на VPS | Обязательна для Compose; текущее 48-102-160-127.sslip.io; DNS должен указывать на VPS |
 | APP_IMAGE | qorvexel: адрес пакета GHCR, публикуемого CI этого репозитория | Обязательна; ghcr.io/qorvexel/app-conf-project-pcpulse |
 | APP_TAG | Оператор: полный SHA фактического merge main после успешного publish | Обязательна; sha-<40 символов>; сверять image после deploy, не использовать номер PR или синтетический merge PR |
 | POSTGRES_PASSWORD | qorvexel генерирует на сервере, например openssl rand -hex 32 | Обязательна и секретна; хранить только в deploy/.env, не показывать config без --quiet |
@@ -200,7 +200,7 @@ App/db не публикуют host ports; proxy публикует 80/443, SSH 
 | CURL_INSECURE | Оператор; читает deploy.sh | На VPS не задавать 1: это отключает TLS-проверку скрипта. Временный локальный пример не является production-настройкой |
 | COMPOSE_PROJECT_NAME | qorvexel задает стабильное имя проекта для изоляции стеков | Для существующего VPS pcpulse-prod; не менять при обновлении |
 
-APP_ENV=prod и LOG_FILE=/var/log/pcpulse/app.jsonl задает production Compose; DATABASE_URL он собирает для app из POSTGRES_PASSWORD и адреса db:5432. Это не дополнительные секреты, которые нужно вручную выводить в отчет. Инициализация нового сервера, схема, порты и правила отката описаны в [ADR 006](docs/adr/006-production-environment.md); фактически выполненные шаги и ограничения в [отчете VPS](docs/practice-7-vps-verification.md).
+APP_ENV=prod и LOG_FILE=/var/log/pcpulse/app.jsonl задает production Compose; DATABASE_URL он собирает для app из POSTGRES_PASSWORD и адреса db:5432. Инициализация нового сервера, схема, порты и правила отката описаны в [ADR 006](docs/adr/006-production-environment.md); фактически выполненные шаги и ограничения в [отчете VPS](docs/practice-7-vps-verification.md).
 
 ## Индекс ADR
 
