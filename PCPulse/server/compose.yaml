@@ -1,0 +1,35 @@
+x-database-environment: &database-environment
+  PGHOST: db
+  PGUSER: pcpulse
+  PGDATABASE: pcpulse
+  PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pcpulse
+      POSTGRES_DB: pcpulse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "pcpulse", "-d", "pcpulse"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment: *database-environment
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${PCPULSE_PORT:-8000}:8000"
+
+volumes:
+  postgres_data:

@@ -54,4 +54,23 @@ def test_migrations_applied() -> None:
         ).fetchall()
 
     tables = {row[0] for row in rows}
-    assert {"alembic_version", "reports"} <= tables
+    assert {
+        "alembic_version",
+        "reports",
+        "users",
+        "auth_sessions",
+        "measurement_reports",
+    } <= tables
+
+
+def test_orm_metadata_matches_migrations() -> None:
+    from alembic.autogenerate import compare_metadata
+    from alembic.migration import MigrationContext
+
+    from mvp import Base, database_engine
+
+    with database_engine(settings.database_url).connect() as connection:
+        differences = compare_metadata(
+            MigrationContext.configure(connection), Base.metadata
+        )
+    assert differences == [], differences

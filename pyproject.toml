@@ -22,11 +22,19 @@ dev = [
     "ruff==0.17.1",
 ]
 
+[tool.ruff]
+extend-exclude = ["PCPulse"]
+
 [tool.mypy]
+exclude = ["^PCPulse/"]
+
 plugins = ["pydantic.mypy"]
 [tool.pytest.ini_options]
 pythonpath = ["."]
 
 [tool.coverage.run]
 source = ["."]
-omit = ["tests/*", "migrations/*", "venv/*", ".venv/*"]
+omit = ["tests/*", "migrations/*", "PCPulse/*", "venv/*", ".venv/*"]
+
+[tool.coverage.report]
+fail_under = 60
