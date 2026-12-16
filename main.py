@@ -9,6 +9,7 @@ from app_logging import log, request_context
 from mvp import router
 from settings import settings
 
+
 class PCPulseAPI(FastAPI):
     def openapi(self) -> dict[str, Any]:
         schema = super().openapi()
