@@ -53,12 +53,16 @@ async def request_context(
     try:
         response = await call_next(request)
     except Exception:
-        log.exception("request failed")
+        log.exception("request failed", user_id=getattr(request.state, "user_id", None))
         response = JSONResponse(
             status_code=500,
             content={"detail": "Internal Server Error"},
         )
 
     response.headers["X-Request-ID"] = request_id
-    log.info("request finished", status=response.status_code)
+    log.info(
+        "request finished",
+        status=response.status_code,
+        user_id=getattr(request.state, "user_id", None),
+    )
     return response
