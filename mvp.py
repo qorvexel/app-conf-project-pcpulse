@@ -162,6 +162,10 @@ def current_user(request: Request, db: Db, credentials: Credentials) -> User:
             user = db.get(User, session.user_id)
             if user is not None:
                 request.state.user_id = user.id
+                # Release the authentication read transaction before the endpoint
+                # enters the worker pool. Keep only the loaded user attributes.
+                db.expunge(user)
+                db.rollback()
                 return user
     raise HTTPException(
         401, "Authentication required", headers={"WWW-Authenticate": "Bearer"}
