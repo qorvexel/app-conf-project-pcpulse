@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from functools import lru_cache
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import (
@@ -155,13 +155,22 @@ def token_digest(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def current_user(db: Db, credentials: Credentials) -> User:
+def current_user(request: Request, db: Db, credentials: Credentials) -> User:
     if credentials is not None and len(credentials.credentials) <= 128:
-        session = db.get(LoginSession, token_digest(credentials.credentials))
-        if session is not None and session.expires_at > int(time.time()):
-            user = db.get(User, session.user_id)
-            if user is not None:
-                return user
+        user = db.scalar(
+            select(User)
+            .join(LoginSession, LoginSession.user_id == User.id)
+            .where(
+                LoginSession.token_hash == token_digest(credentials.credentials),
+                LoginSession.expires_at > int(time.time()),
+            )
+        )
+        if user is not None:
+            request.state.user_id = user.id
+            # End the read transaction before scheduling the endpoint worker.
+            db.expunge(user)
+            db.rollback()
+            return user
     raise HTTPException(
         401, "Authentication required", headers={"WWW-Authenticate": "Bearer"}
     )
@@ -202,7 +211,7 @@ def register(body: CredentialsBody, db: Db) -> User:
     tags=["auth"],
     responses={401: {"description": "Invalid username or password"}},
 )
-def login(body: CredentialsBody, db: Db) -> TokenView:
+def login(body: CredentialsBody, request: Request, db: Db) -> TokenView:
     """Issue a 24-hour opaque bearer session. Send it in Authorization: Bearer TOKEN."""
     user = db.scalar(select(User).where(User.username == body.username.lower()))
     # Spend the same password derivation effort for unknown users as for existing ones.
@@ -220,6 +229,7 @@ def login(body: CredentialsBody, db: Db) -> TokenView:
         )
     )
     save(db)
+    request.state.user_id = user.id
     return TokenView(access_token=token)
 
 
@@ -291,20 +301,20 @@ def list_reports(
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> ReportPage:
     """List only own reports, ordered by id; limit 1-100, offset >= 0."""
-    query = select(Report).where(Report.user_id == user.id)
-    reports = db.scalars(query.order_by(Report.id).offset(offset).limit(limit)).all()
-    total = (
-        db.scalar(
-            select(func.count()).select_from(Report).where(Report.user_id == user.id)
+    try:
+        owner = Report.user_id == user.id
+        page = select(Report).where(owner).order_by(Report.id).offset(offset)
+        reports = db.scalars(page.limit(limit)).all()
+        count = select(func.count()).select_from(Report).where(owner)
+        return ReportPage(
+            items=[ReportView.model_validate(report) for report in reports],
+            total=db.scalar(count) or 0,
+            limit=limit,
+            offset=offset,
         )
-        or 0
-    )
-    return ReportPage(
-        items=[ReportView.model_validate(report) for report in reports],
-        total=total,
-        limit=limit,
-        offset=offset,
-    )
+    finally:
+        # Release the read connection before FastAPI serializes the response.
+        db.rollback()
 
 
 @router.get(

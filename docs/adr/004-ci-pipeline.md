@@ -62,7 +62,7 @@ n1ftyz, [n1ftyz](https://github.com/n1ftyz), [одобрил e06cf29](https://gi
 Сравнение — оценка применимости к текущему проекту, а не три экспериментально
 реализованных пайплайна. A — существующий pre-commit и ручные проверки;
 B — один джоб `pre-commit run --all-files` и сборка; C — отдельные джобы по стадиям.
-В C сейчас включены только lint и secrets, остальное — план практики №6.
+Первоначально вариант C включал lint и secrets. После практики №6 работают также test, build и publish.
 
 | Критерий | A: pre-commit и вручную | B: один джоб pre-commit и сборка | C: отдельные стадии |
 |---|---|---|---|
@@ -82,16 +82,15 @@ B — один джоб `pre-commit run --all-files` и сборка; C — от
 
 ### 1. Схема пайплайна
 
-Реализованы только lint и secrets. Остальные строки — план практики №6;
-в ci.yml они закомментированы и сейчас не выполняются.
+Реализованы пять jobs. lint и secrets запускаются параллельно; test зависит от lint, build от lint/secrets/test, publish от build.
 
 | Джоб | Стадия и команды | Триггер | needs | Время | Обязательная проверка |
 |---|---|---|---|---|---|
 | lint | uv sync --locked; ruff check .; ruff format --check .; mypy . | PR в main; push в main | Нет | 11 с (измерено, зелёный прогон 4e2f303) | Да, практика №5 |
 | secrets | gitleaks 8.28.0: dir . --redact --no-banner --no-color -v | PR в main; push в main | Нет | 8 с (измерено, тот же прогон) | Да, практика №5 |
-| test | План: pytest с PostgreSQL 16 | План: PR в main; push в main | План: lint | Не измерено, практика №6 | План: да, практика №6 |
-| build | План: docker build | План: PR в main; push в main | План: lint, secrets, test | Не измерено, практика №6 | План: да, практика №6 |
-| publish | План: вход в GHCR, сборка и push образа | Только push в main после merge | План: build | Не измерено, практика №6 | Нет |
+| test | Alembic upgrade head; pytest с PostgreSQL 16 | PR в main; push в main | lint | См. логи Actions актуального SHA | Да |
+| build | Сборка образа, сохранение артефакта на push main | PR в main; push в main | lint, secrets, test | См. логи Actions актуального SHA | Да |
+| publish | Загрузка готового артефакта build, вход в GHCR и push | Только push в main после merge | build | См. логи Actions актуального SHA | Нет |
 
 lint и secrets работают параллельно на ubuntu-latest с timeout-minutes: 10.
 В lint шаги последовательные: после ошибки Ruff форматирование и mypy не выполняются.
@@ -110,7 +109,7 @@ GitHub Flow по ADR 001: pull_request с целевой веткой main и pu
 lint и secrets с источником GitHub Actions. Bypass list пуст.
 Require branches to be up to date before merging выключено.
 Сохраняются PR, минимум один approval, сброс одобрений после новых коммитов
-и закрытие обсуждений. test и build добавляются на практике №6.
+и закрытие обсуждений. С практики №6 обязательны также test и build.
 
 На красном 327d2ed у lint и secrets проверены пометки Required, lint — failing.
 В PR №14 были «Some checks were not successful» и «Merging is blocked»;
@@ -122,7 +121,7 @@ Require branches to be up to date before merging выключено.
 secrets запускает образ zricethezav/gitleaks:v8.28.0 напрямую, с read-only томом
 рабочей копии. Проверяются текущие файлы, включая уже закоммиченные в ветку;
 это не staged-хук pre-commit. Находки редактируются флагом --redact.
-GITHUB_TOKEN получает только contents: read.
+По умолчанию GITHUB_TOKEN получает contents: read; packages: write выдано только publish.
 
 Полная история в CI осознанно не проверяется: выбран быстрый контроль текущего
 состояния каждой ветки PR, отдельный исторический аудит остаётся ручным.
@@ -140,15 +139,14 @@ check-yaml, detect-private-key, end-of-file-fixer и gitleaks с --staged ост
 staged-изменения против текущих файлов ветки. Это не два одинаковых скана.
 Базовые хуки не запускаются отдельными шагами CI. Ruff, проверку формата и mypy
 автор запускает вручную перед push, а CI повторяет их независимо от его клона.
-Сборка, готовность стека и HTTP-проверка пока ручные; история Git — отдельный аудит.
+Сборка выполняется в CI. Проверка готовности стека и серверная HTTP-проверка выполняются отдельно; история Git проверяется отдельным аудитом.
 
 ### 6. Реестр и тег образа
 
-План практики №6: ghcr.io/qorvexel/app-conf-project-pcpulse, вход через GITHUB_TOKEN.
+Реестр: ghcr.io/qorvexel/app-conf-project-pcpulse, вход через GITHUB_TOKEN.
 Тег SHA — sha- с полным SHA, как у docker/metadata-action в шаблоне.
-Публикация только после merge, на push в main; сейчас publish выключен и образ
-пайплайном не публикуется. Образ — артефакт; переиспользуемые зависимости uv — кэш.
-packages: write будет выдано только publish.
+Публикация выполняется на push в main после успешного build: publish загружает и публикует готовый образ без повторной сборки. Образ — артефакт; переиспользуемые зависимости uv — кэш.
+packages: write выдано только publish.
 
 ## Обоснование
 
@@ -209,6 +207,8 @@ mypy Success: no issues found in 2 source files.
 
 ## Приложение А. Проверки и место запуска
 
+Таблицы приложений фиксируют состояние практики №5 на указанных SHA. Действующий порядок пяти jobs описан в разделе «Решение» и workflow.
+
 Источник ручных замеров — issue №15, 2026-12-11, Windows PowerShell 5.1,
 Docker Desktop на компьютере qorvexel. Последний показанный коммит — e06cf29.
 Measure-Command измеряет полное время команды. Замеры единичные, не статистика.
@@ -239,7 +239,7 @@ mypy 34.5231100–36.5412628. Это интервалы вывода, не по�
 git status --short пуст, Test-Path — False. Коммита пробы не было.
 Отдельный замер хуков включает проверки вместе; время gitleaks из него не выделялось.
 
-## Приложение Б. Разметка шаблона
+## Приложение Б. Историческая разметка шаблона практики №5
 
 | Элемент | Проверка из А или новое | Адаптация | Открытый вопрос |
 |---|---|---|---|

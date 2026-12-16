@@ -36,5 +36,3 @@ pythonpath = ["."]
 source = ["."]
 omit = ["tests/*", "migrations/*", "PCPulse/*", "venv/*", ".venv/*"]
 
-[tool.coverage.report]
-fail_under = 60

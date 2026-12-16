@@ -90,12 +90,14 @@ API должен проверять настройки при старте. Ад
 
 ### Механизм и окружения
 
+LOG_LEVEL принимает DEBUG, INFO, WARNING или ERROR, умолчание INFO. LOG_FILE задает путь постоянного JSON-лога; без значения файловый лог отключен.
+
 1. Используем pydantic-settings. Параметры находятся в settings.py, объект Settings создаётся при импорте. DATABASE_URL — непустая строка без умолчания. При отсутствии запуск завершается ValidationError: database_url, Field required; Application startup complete отсутствует.
 2. APP_ENV принимает dev или prod; умолчание dev. В prod отключены /docs, /redoc, /openapi.json; /health продолжает проверять БД. Переключение — APP_ENV в окружении и docker compose up -d без пересборки.
 3. При локальном запуске читается .env, окружение имеет приоритет. extra="ignore" позволяет хранить в одном .env переменные Compose; hide_input_in_errors=True скрывает входные значения в ValidationError.
-4. Реальные значения prod будут заданы вне Git в окружении сервера или хранилище секретов. Сервер пока не развёрнут.
+4. Реальные значения prod хранятся вне Git в deploy/.env на VPS; права файла 600. Результаты серверной проверки приведены в отчете VPS.
 5. DB_CONNECT_TIMEOUT — целое 1–30 секунд включительно, умолчание 3. Значения 0, отрицательные и выше 30 отклоняются при импорте Settings. Compose параметр не передаёт; для изменения нужен отдельный локальный запуск или явная конфигурация сервиса.
-6. Единственный источник версии API — main.py, FastAPI(version="0.2.0"); /version возвращает app.version. При релизе меняются версия в main.py и пример ответа README. Метаданные version в pyproject.toml приложением не используются.
+6. Единственный источник версии API — main.py, FastAPI(version="0.3.0"); /version возвращает app.version. При релизе меняются версия в main.py и пример ответа README. Метаданные version в pyproject.toml приложением не используются.
 
 ### Правила для секретов
 
@@ -128,7 +130,7 @@ API должен проверять настройки при старте. Ад
 | Docker недоступен при коммите | Восстановить Docker, не обходить хук через --no-verify |
 | Недоступен PyPI | Ограничена параллельность, увеличены тайм-ауты и число повторов; TLS проверяется |
 
-## Проверка и оставшаяся работа
+## Проверки первоначальной конфигурации
 
 На Windows qorvexel подтверждены: ошибка при старте без DATABASE_URL локально и в контейнере; dev /docs = 200; prod /docs, /redoc, /openapi.json = 404 при /health = 200; pre-commit run --all-files; история без утечек; блокировка фиктивного ключа; пользователь appuser; отсутствие /bin/uv; цикл HEALTHCHECK; CACHED зависимостей после правки кода.
 
@@ -138,7 +140,7 @@ API должен проверять настройки при старте. Ад
 
 | Параметр | Где задаётся сейчас | dev | prod |
 |---|---|---|---|
-| DATABASE_URL | settings.py; Compose формирует из POSTGRES_PASSWORD | Обязательный адрес тестовой БД | Секрет сервера; сервер пока гипотеза |
+| DATABASE_URL | settings.py; Compose формирует из POSTGRES_PASSWORD | Обязательный адрес тестовой БД | Секрет сервера; хранится вне Git |
 | APP_ENV | settings.py; environment в compose.yaml | dev | prod |
 | DB_CONNECT_TIMEOUT | settings.py; Field(default=3, ge=1, le=30) | Целое 1–30 секунд, умолчание 3 | Тот же диапазон; реальный сервер prod не развёрнут |
 | POSTGRES_PASSWORD | Локальный .env, читает Compose | Свой тестовый пароль | Вне Git, на будущем сервере |
@@ -201,7 +203,7 @@ Veissez обнаружил отсутствие границ DB_CONNECT_TIMEOUT:
 | 2026-12-13 | Принято | Практика №7, ADR 006: LOG_LEVEL с валидацией; APP_ENV=prod и DATABASE_URL из deploy/.env проверены только локально на старом образе, docs/redoc/openapi=404. VPS и .env=600 ещё не подтверждены | qorvexel |
 | 2026-12-14 | Принято | Значения prod подтверждены на VPS по отчёту qorvexel (ADR 006, практика №7): APP_ENV=prod, DATABASE_URL из серверного deploy/.env, LOG_LEVEL=INFO; /docs, /redoc, /openapi.json выключены по варианту (а); секреты не публикуются, права .env=600 | qorvexel |
 
-## Актуализация доказательств 12.12.2026 (PR №17)
+## Историческая сверка доказательств 12.12.2026 (PR №17)
 
 Предыдущие записи об отсутствии независимого Docker относятся к прежнему этапу. [n1ftyz на Windows c5b2ec2](https://github.com/qorvexel/app-conf-project-pcpulse/pull/12#issuecomment-7640984593) выполнил отдельный запуск, пробный коммит и скан 38 коммитов. [Veissez на runner c5b2ec2](https://github.com/qorvexel/app-conf-project-pcpulse/pull/12#pullrequestreview-6309432093) независимо подтвердил контейнеры и скан 48 коммитов доступных refs; [qorvexel](https://github.com/qorvexel/app-conf-project-pcpulse/pull/12#issuecomment-7639386604) отдельно проверил 38 коммитов указанной ветки. Диапазоны и исполнители не смешиваются.
 
