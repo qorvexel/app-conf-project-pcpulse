@@ -341,7 +341,8 @@
               "minimum": 1,
               "default": 20,
               "title": "Limit"
-            }
+            },
+            "example": 20
           },
           {
             "name": "offset",
@@ -352,7 +353,8 @@
               "minimum": 0,
               "default": 0,
               "title": "Offset"
-            }
+            },
+            "example": 0
           }
         ],
         "responses": {
@@ -439,7 +441,8 @@
             "schema": {
               "type": "integer",
               "title": "Report Id"
-            }
+            },
+            "example": 7
           }
         ],
         "responses": {
@@ -527,7 +530,8 @@
             "schema": {
               "type": "integer",
               "title": "Report Id"
-            }
+            },
+            "example": 7
           }
         ],
         "requestBody": {
@@ -643,7 +647,8 @@
             "schema": {
               "type": "integer",
               "title": "Report Id"
-            }
+            },
+            "example": 7
           }
         ],
         "responses": {
