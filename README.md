@@ -112,15 +112,26 @@ GitHub Actions проверяет стиль, типы и секреты, зап
 
 Нужен подготовленный VPS: Ubuntu, Docker с Compose v2, SSH-ключ, публичное имя и открытые 22, 80 и 443. На сервере Caddy принимает HTTPS, приложение и БД доступны только внутри Docker-сети. Файлы запуска лежат в [deploy/](deploy/), причины выбора и порядок отката в [ADR 006](docs/adr/006-production-environment.md).
 
-1. Подключитесь по SSH под учетной записью, которую выдал администратор. На новом сервере клонируйте репозиторий и перейдите в него. На уже настроенном сервере используйте существующий клон и `git pull --ff-only origin main`. Проверьте, что в `deploy/` есть `compose.yaml`, `Caddyfile` и `deploy.sh`.
-2. При первом запуске создайте файл `deploy/.env` по [примеру](deploy/.env.example), только на сервере. Задайте права `chmod 600 deploy/.env`. При обновлении существующий файл не заменяйте.
+1. Подключитесь по SSH под учетной записью, которую выдал администратор. На новом VPS клонируйте репозиторий:
+
+   ```bash
+   ssh pcpulse@48-102-160-127.sslip.io
+   git clone https://github.com/qorvexel/app-conf-project-pcpulse.git
+   cd app-conf-project-pcpulse
+   ls deploy
+   ```
+
+   Последняя команда должна показать `compose.yaml`, `Caddyfile` и `deploy.sh`. На уже настроенном сервере перейдите в существующий клон и выполните `git pull --ff-only origin main` вместо клонирования.
+2. При первом запуске создайте файл `deploy/.env` по [примеру](deploy/.env.example), только на сервере. Например, `install -m 600 deploy/.env.example deploy/.env` при первом запуске. При обновлении существующий файл не заменяйте.
 
    | Переменная | Что указать |
    |---|---|
    | `DOMAIN` | Публичное имя, например `48-102-160-127.sslip.io` |
    | `APP_IMAGE` | `ghcr.io/qorvexel/app-conf-project-pcpulse` |
    | `APP_TAG` | Опубликованный тег `sha-<полный SHA>` из [Packages](https://github.com/qorvexel/app-conf-project-pcpulse/pkgs/container/app-conf-project-pcpulse) |
-   | `POSTGRES_PASSWORD` | Пароль БД, заданный администратором на сервере |
+   | `POSTGRES_PASSWORD` | Пароль БД, заданный администратором на сервере. Замените `changeme`, используйте латинские буквы и цифры |
+   | `LOG_LEVEL` | Необязательно, по умолчанию `INFO` |
+   | `CURL_INSECURE` | Для публичного HTTPS оставьте `0`; проверку сертификата не отключаем |
 
    Проверьте конфигурацию: `docker compose --env-file deploy/.env -f deploy/compose.yaml config --quiet`. При успехе команда завершится без вывода.
 3. Дождитесь публикации образа в GHCR и запустите `sh deploy/deploy.sh sha-<полный SHA>` из корня репозитория, подставив реальные 40 символов. Перед обновлением с миграциями сделайте резервную копию БД. Ожидаются код выхода `0` и `health through proxy: 200`. Новый образ в GHCR сам по себе сервер не обновляет.
