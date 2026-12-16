@@ -1,38 +1,23 @@
-"""API behavior against migrated PostgreSQL in CI; isolated SQLite fallback locally."""
+"""API behavior against an isolated PostgreSQL schema initialized by Alembic."""
 
-import os
+import json
 import time
 import uuid
 from collections.abc import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
-from sqlalchemy.pool import StaticPool
 
 from main import app
-from mvp import Base, LoginSession, User, get_db, token_digest
+from mvp import LoginSession, User, database_engine, get_db, token_digest
 from settings import settings
 
 
 @pytest.fixture
 def api() -> Iterator[TestClient]:
-    url = os.environ.get("MVP_TEST_DATABASE_URL", settings.database_url)
-    if url.startswith("sqlite"):
-        engine = create_engine(
-            url, connect_args={"check_same_thread": False}, poolclass=StaticPool
-        )
-        event.listen(
-            engine,
-            "connect",
-            lambda connection, _: connection.execute("PRAGMA foreign_keys=ON"),
-        )
-        Base.metadata.create_all(engine)
-    else:
-        from mvp import database_engine
-
-        engine = database_engine(url)
+    engine = database_engine(settings.database_url)
     # All requests share an outer transaction. No fixture truncates existing data.
     with engine.connect() as connection:
         transaction = connection.begin()
@@ -46,8 +31,6 @@ def api() -> Iterator[TestClient]:
                 yield client
             app.dependency_overrides.pop(get_db)
         transaction.rollback()
-    if url.startswith("sqlite"):
-        engine.dispose()
 
 
 def account(api: TestClient) -> tuple[dict[str, str], dict[str, str]]:
@@ -169,7 +152,7 @@ def test_owned_crud_pagination_and_conflicts(api: TestClient) -> None:
     ],
 )
 def test_invalid_registration(api: TestClient, bad: dict[str, str]) -> None:
-    assert api.post("/auth/register", json=bad).status_code == 422
+    assert api.post("/auth/register", json=bad).status_code == 400
 
 
 @pytest.mark.parametrize(
@@ -189,7 +172,40 @@ def test_invalid_report(api: TestClient, field: str, value: str | int) -> None:
         api.post(
             "/api/v1/reports", headers=headers, json={**report(), field: value}
         ).status_code
-        == 422
+        == 400
     )
-    assert api.get("/api/v1/reports?limit=101", headers=headers).status_code == 422
-    assert api.get("/api/v1/reports?offset=-1", headers=headers).status_code == 422
+    assert api.get("/api/v1/reports?limit=101", headers=headers).status_code == 400
+    assert api.get("/api/v1/reports?offset=-1", headers=headers).status_code == 400
+
+
+def test_authenticated_requests_log_user_without_credentials(
+    api: TestClient, capsys: pytest.CaptureFixture[str]
+) -> None:
+    body, headers = account(api)
+    user_id = api.get("/auth/me", headers=headers).json()["id"]
+    capsys.readouterr()
+    api.get("/api/v1/reports", headers={**headers, "X-Request-ID": "owner-log"})
+    api.get("/api/v1/reports", headers={"X-Request-ID": "anonymous-log"})
+    output = capsys.readouterr().out
+    events = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
+    owner = next(event for event in events if event["request_id"] == "owner-log")
+    anonymous = next(
+        event for event in events if event["request_id"] == "anonymous-log"
+    )
+    assert owner["user_id"] == user_id
+    assert anonymous["user_id"] is None
+    assert body["password"] not in output
+    assert headers["Authorization"] not in output
+
+
+def test_validation_errors_do_not_echo_passwords(api: TestClient) -> None:
+    password = "private-test-password"
+    response = api.post("/auth/register", json={"username": "!", "password": password})
+    assert response.status_code == 400
+    assert response.json()["detail"][0]["loc"] == ["body", "username"]
+    assert password not in response.text
+    assert "input" not in response.json()["detail"][0]
+    malformed = api.post(
+        "/auth/register", content="{", headers={"Content-Type": "application/json"}
+    )
+    assert malformed.status_code == 400
