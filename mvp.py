@@ -298,17 +298,13 @@ def list_reports(
 ) -> ReportPage:
     """List only own reports, ordered by id; limit 1-100, offset >= 0."""
     try:
-        query = select(Report).where(Report.user_id == user.id)
-        reports = db.scalars(query.order_by(Report.id).offset(offset).limit(limit)).all()
-        total = (
-            db.scalar(
-                select(func.count()).select_from(Report).where(Report.user_id == user.id)
-            )
-            or 0
-        )
+        owner = Report.user_id == user.id
+        page = select(Report).where(owner).order_by(Report.id).offset(offset)
+        reports = db.scalars(page.limit(limit)).all()
+        count = select(func.count()).select_from(Report).where(owner)
         return ReportPage(
             items=[ReportView.model_validate(report) for report in reports],
-            total=total,
+            total=db.scalar(count) or 0,
             limit=limit,
             offset=offset,
         )
