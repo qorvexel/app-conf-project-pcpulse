@@ -157,20 +157,23 @@ def token_digest(token: str) -> str:
 
 def current_user(request: Request, db: Db, credentials: Credentials) -> User:
     if credentials is not None and len(credentials.credentials) <= 128:
-        session = db.get(LoginSession, token_digest(credentials.credentials))
-        if session is not None and session.expires_at > int(time.time()):
-            user = db.get(User, session.user_id)
-            if user is not None:
-                request.state.user_id = user.id
-                # Release the authentication read transaction before the endpoint
-                # enters the worker pool. Keep only the loaded user attributes.
-                db.expunge(user)
-                db.rollback()
-                return user
+        user = db.scalar(
+            select(User)
+            .join(LoginSession, LoginSession.user_id == User.id)
+            .where(
+                LoginSession.token_hash == token_digest(credentials.credentials),
+                LoginSession.expires_at > int(time.time()),
+            )
+        )
+        if user is not None:
+            request.state.user_id = user.id
+            # End the read transaction before scheduling the endpoint worker.
+            db.expunge(user)
+            db.rollback()
+            return user
     raise HTTPException(
         401, "Authentication required", headers={"WWW-Authenticate": "Bearer"}
     )
-
 
 Authenticated = Annotated[User, Depends(current_user)]
 
