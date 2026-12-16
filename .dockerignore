@@ -12,3 +12,5 @@ env
 **/*.pyc
 .idea
 .vscode
+# Original native application is kept for review, not deployed in the API image.
+PCPulse/

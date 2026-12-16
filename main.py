@@ -3,17 +3,19 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
 from app_logging import log, request_context
+from mvp import router
 from settings import settings
 
 app = FastAPI(
-    title="Project Name",
-    description="Project description",
-    version="0.2.0",
+    title="PCPulse",
+    description="Authenticated PC monitoring reports",
+    version="0.3.0",
     docs_url="/docs" if settings.app_env == "dev" else None,
     redoc_url="/redoc" if settings.app_env == "dev" else None,
     openapi_url="/openapi.json" if settings.app_env == "dev" else None,
 )
 app.middleware("http")(request_context)
+app.include_router(router)
 
 TEAM_NAME = "PCPulse"
 
