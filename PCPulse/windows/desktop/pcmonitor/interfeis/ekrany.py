@@ -108,6 +108,7 @@ def sobrat_okno(okno):
     okno.zagolovok.setObjectName("title")
     top.addWidget(okno.zagolovok)
     top.addStretch()
+    top.addWidget(knopka("Учетная запись", okno.otkryt_uchetnuyu_zapis))
     okno.mode_pill = nadpis("●  Готов к работе")
     okno.mode_pill.setWordWrap(False)
     okno.mode_pill.setObjectName("pill")
@@ -421,3 +422,4 @@ def ekran_nastroek(okno):
     settings_row.addWidget(api, 2, Qt.AlignmentFlag.AlignTop)
     razmetka.addLayout(settings_row)
     razmetka.addStretch()
+

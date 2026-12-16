@@ -112,6 +112,13 @@ class Prilozhenie(QMainWindow):
         threading.Thread(target=self.zagruzit_oborudovanie, daemon=True).start()
 
 
+    def otkryt_uchetnuyu_zapis(self):
+        from .uchetnaya_zapis import UchetnayaZapisOkno
+
+        if not hasattr(self, "account_window"):
+            self.account_window = UchetnayaZapisOkno(self)
+        self.account_window.exec()
+
     # Сужает панель до значков или снова показывает подписи кнопок.
     def svernut_menu(self):
         self.menu_svernuto = not self.menu_svernuto
@@ -621,3 +628,4 @@ class Prilozhenie(QMainWindow):
     def run(self):
         self.show()
         self.qt.exec()
+
