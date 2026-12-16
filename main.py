@@ -1,14 +1,17 @@
 import psycopg
-from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
 from app_logging import log, request_context
 from mvp import router
+from openapi_docs import DocumentedFastAPI
 from settings import settings
 
-app = FastAPI(
+app = DocumentedFastAPI(
     title="PCPulse",
-    description="Authenticated PC monitoring reports",
+    description=(
+        "API registration, sessions and PC performance reports. Interactive "
+        "documentation is available in dev; production uses the exported OpenAPI file."
+    ),
     version="0.3.0",
     docs_url="/docs" if settings.app_env == "dev" else None,
     redoc_url="/redoc" if settings.app_env == "dev" else None,
