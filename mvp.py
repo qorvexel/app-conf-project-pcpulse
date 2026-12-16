@@ -170,8 +170,15 @@ def save(db: Session) -> None:
         raise HTTPException(409, "Username or report title already exists") from None
 
 
-@router.post("/auth/register", response_model=UserView, status_code=201, tags=["auth"])
+@router.post(
+    "/auth/register",
+    response_model=UserView,
+    status_code=201,
+    tags=["auth"],
+    responses={409: {"description": "Username already exists"}},
+)
 def register(body: CredentialsBody, db: Db) -> User:
+    """Register a case-insensitive username; password and hash are never returned."""
     user = User(
         username=body.username.lower(), password_hash=hash_password(body.password)
     )
@@ -181,8 +188,14 @@ def register(body: CredentialsBody, db: Db) -> User:
     return user
 
 
-@router.post("/auth/login", response_model=TokenView, tags=["auth"])
+@router.post(
+    "/auth/login",
+    response_model=TokenView,
+    tags=["auth"],
+    responses={401: {"description": "Invalid username or password"}},
+)
 def login(body: CredentialsBody, db: Db) -> TokenView:
+    """Issue a 24-hour opaque bearer session. Send it in Authorization: Bearer TOKEN."""
     user = db.scalar(select(User).where(User.username == body.username.lower()))
     # Spend the same password derivation effort for unknown users as for existing ones.
     stored = user.password_hash if user else "00" * 16 + ":" + "00" * 32
@@ -202,13 +215,25 @@ def login(body: CredentialsBody, db: Db) -> TokenView:
     return TokenView(access_token=token)
 
 
-@router.get("/auth/me", response_model=UserView, tags=["auth"])
+@router.get(
+    "/auth/me",
+    response_model=UserView,
+    tags=["auth"],
+    responses={401: {"description": "Invalid or expired session"}},
+)
 def me(user: Authenticated) -> User:
+    """Return the authenticated user without credentials."""
     return user
 
 
-@router.post("/auth/logout", status_code=204, tags=["auth"])
+@router.post(
+    "/auth/logout",
+    status_code=204,
+    tags=["auth"],
+    responses={401: {"description": "Invalid or expired session"}},
+)
 def logout(user: Authenticated, db: Db, credentials: Credentials) -> Response:
+    """Revoke only the current bearer session."""
     assert credentials is not None  # current_user has already validated this token.
     session = db.get(LoginSession, token_digest(credentials.credentials))
     if session is not None:
@@ -227,9 +252,17 @@ def owned_report(db: Session, user: User, report_id: int) -> Report:
 
 
 @router.post(
-    "/api/v1/reports", response_model=ReportView, status_code=201, tags=["reports"]
+    "/api/v1/reports",
+    response_model=ReportView,
+    status_code=201,
+    tags=["reports"],
+    responses={
+        401: {"description": "Authentication required"},
+        409: {"description": "Duplicate title for this owner"},
+    },
 )
 def create_report(body: ReportBody, user: Authenticated, db: Db) -> Report:
+    """Save a report of PC metrics for the authenticated owner."""
     report = Report(user_id=user.id, **body.model_dump())
     db.add(report)
     save(db)
@@ -237,13 +270,19 @@ def create_report(body: ReportBody, user: Authenticated, db: Db) -> Report:
     return report
 
 
-@router.get("/api/v1/reports", response_model=ReportPage, tags=["reports"])
+@router.get(
+    "/api/v1/reports",
+    response_model=ReportPage,
+    tags=["reports"],
+    responses={401: {"description": "Authentication required"}},
+)
 def list_reports(
     user: Authenticated,
     db: Db,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> ReportPage:
+    """List only own reports, ordered by id; limit 1-100, offset >= 0."""
     query = select(Report).where(Report.user_id == user.id)
     reports = db.scalars(query.order_by(Report.id).offset(offset).limit(limit)).all()
     total = (
@@ -260,15 +299,34 @@ def list_reports(
     )
 
 
-@router.get("/api/v1/reports/{report_id}", response_model=ReportView, tags=["reports"])
+@router.get(
+    "/api/v1/reports/{report_id}",
+    response_model=ReportView,
+    tags=["reports"],
+    responses={
+        401: {"description": "Authentication required"},
+        404: {"description": "Report not found for this owner"},
+    },
+)
 def get_report(report_id: int, user: Authenticated, db: Db) -> Report:
+    """Read an own report; missing and foreign ids both return 404."""
     return owned_report(db, user, report_id)
 
 
-@router.put("/api/v1/reports/{report_id}", response_model=ReportView, tags=["reports"])
+@router.put(
+    "/api/v1/reports/{report_id}",
+    response_model=ReportView,
+    tags=["reports"],
+    responses={
+        401: {"description": "Authentication required"},
+        404: {"description": "Report not found for this owner"},
+        409: {"description": "Duplicate title for this owner"},
+    },
+)
 def update_report(
     report_id: int, body: ReportBody, user: Authenticated, db: Db
 ) -> Report:
+    """Replace all fields of an own report, preserving its id and owner."""
     report = owned_report(db, user, report_id)
     for key, value in body.model_dump().items():
         setattr(report, key, value)
@@ -277,8 +335,17 @@ def update_report(
     return report
 
 
-@router.delete("/api/v1/reports/{report_id}", status_code=204, tags=["reports"])
+@router.delete(
+    "/api/v1/reports/{report_id}",
+    status_code=204,
+    tags=["reports"],
+    responses={
+        401: {"description": "Authentication required"},
+        404: {"description": "Report not found for this owner"},
+    },
+)
 def delete_report(report_id: int, user: Authenticated, db: Db) -> Response:
+    """Delete an own report, returning no body."""
     db.delete(owned_report(db, user, report_id))
     save(db)
     return Response(status_code=204)

@@ -26,7 +26,7 @@ async def root():
     return {"message": "Hello World"}
 
 
-@app.get("/health")
+@app.get("/health", responses={503: {"description": "Database unavailable"}})
 def health_check():
     """Проверяет доступность базы данных."""
     try:
