@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtGui import QDesktopServices
 
 from ..server.svyaz_s_serverom import OshibkaAPI, Server
-from ..nastroiki import Nastroiki, VERSION
+from ..nastroiki import VERSION
 from ..izmereniya.datchiki import chitat_oborudovanie, spisok_processov
 from ..izmereniya.zamer import Zamer
 from ..izmereniya.monitoring import Monitoring
@@ -45,7 +45,7 @@ from .kartochki import pokazat_istoriyu, pokazat_otchet
 class Prilozhenie(QMainWindow):
 
     # Создаёт окно, загружает настройки и запускает мониторинг.
-    def __init__(self):
+    def __init__(self, nastroiki, login):
         if sys.platform == "win32":
             import ctypes
 
@@ -57,7 +57,9 @@ class Prilozhenie(QMainWindow):
         self.qt.setOrganizationName("PCPulse")
         self.qt.setStyle("Fusion")
         super().__init__()
-        self.nastroiki = Nastroiki.load()
+        self.nastroiki = nastroiki
+        self.login = login
+        self.smena_akkaunta = False
         theme.primenit_oformlenie(self.qt)
         self.hranilishche = Hranilishche(self.nastroiki)
         self.sobytia = queue.Queue()
@@ -127,6 +129,8 @@ class Prilozhenie(QMainWindow):
         self.bokovoe_menu.setFixedWidth(shirina)
         self.nazvanie_programmy.setVisible(not self.menu_svernuto)
         self.version_label.setVisible(not self.menu_svernuto)
+        self.podpis_akkaunta.setVisible(not self.menu_svernuto)
+        self.knopka_vyhoda.setVisible(not self.menu_svernuto)
         for knopka, (nazvanie, _) in zip(self.knopki_menu, PUNKTY_MENU):
             knopka.setText("" if self.menu_svernuto else nazvanie)
         self.knopka_menu.setIcon(znachok_menu(vid))
@@ -168,40 +172,6 @@ class Prilozhenie(QMainWindow):
             handle.screenChanged.connect(self.obnovit_razreshenie)
             self._screen_connected = True
         self.obnovit_razreshenie()
-
-    # Открывает файл config.ini.
-    def otkryt_nastroiki(self):
-        QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.nastroiki.config_file)))
-
-    # Применяет обновлённые настройки подключения.
-    def primenit_nastroiki(self):
-        if self.session.zamer_idet:
-            self.soobshchenie("Дождитесь окончания сеанса.")
-            return False
-        try:
-            cfg = Nastroiki.load(self.nastroiki.config_file)
-            if self.hranilishche.nesohranennye and (
-                cfg.server_url != self.nastroiki.server_url
-                or cfg.installation_id != self.nastroiki.installation_id
-            ):
-                self.soobshchenie("Сначала отправьте ожидающие отчёты на текущий сервер через обновление истории.")
-                return False
-            if not self.hranilishche.nesohranennye:
-                self.hranilishche = Hranilishche(cfg)
-                self.stroki_istorii = []
-                pokazat_istoriyu(self)
-            else:
-                self.hranilishche.backend = Server(cfg)
-            self.nastroiki = cfg
-            self.live.config = cfg
-            self.session = Zamer(cfg, self.hranilishche, self.sobytia)
-            self.zagruzit_nastroiki()
-            self.obnovit_istoriyu()
-            self.status.setText("Настройки из config.ini применены.")
-            return True
-        except (ValueError, OSError):
-            self.soobshchenie("Не удалось применить настройки.")
-            return False
 
     # Запускает чтение конфигурации компьютера.
     def zagruzit_oborudovanie(self):
@@ -595,6 +565,12 @@ class Prilozhenie(QMainWindow):
     # Открывает диалог с сообщением.
     def soobshchenie(self, text):
         QMessageBox.information(self, "PCPulse", text)
+
+    # Закрывает рабочее окно и возвращает форму входа, если нет незавершённых данных.
+    def vyiti_iz_akkaunta(self):
+        self.smena_akkaunta = True
+        if not self.close():
+            self.smena_akkaunta = False
 
     # Проверяет состояние замера и закрывает окно.
     def closeEvent(self, event):

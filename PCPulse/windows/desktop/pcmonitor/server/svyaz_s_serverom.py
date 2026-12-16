@@ -1,4 +1,5 @@
 import json
+from urllib.error import HTTPError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -7,7 +8,7 @@ class OshibkaAPI(RuntimeError):
     pass
 
 
-# Проверяет и нормализует адрес сервера из настроек.
+# Проверяет и нормализует адрес сервера приложения.
 def adres_servera(value):
     address = value.strip().rstrip("/")
     if not address:
@@ -25,7 +26,7 @@ def adres_servera(value):
 
 
 class BezPereadresatsii(HTTPRedirectHandler):
-    # Запрещает перенаправление запроса с заголовками установки.
+    # Запрещает перенаправление запроса с токеном аккаунта.
     def redirect_request(self, *args, **kwargs):
         return None
 
@@ -34,17 +35,14 @@ class Server:
     # Подготавливает подключение к серверу PCPulse.
     def __init__(self, nastroiki):
         self.base = nastroiki.server_url
-        self.token = nastroiki.server_token
-        self.installation = nastroiki.installation_id
+        self.auth_token = nastroiki.auth_token
         self.opener = build_opener(BezPereadresatsii())
 
     # Отправляет запрос к серверу и читает ответ JSON с ограничением размера.
     def zapros(self, path, *, params=None, payload=None, timeout=22, method=None, max_response=1_048_576):
         headers = {"Accept": "application/json"}
-        if self.token:
-            headers["X-PCPulse-Token"] = self.token
-        if self.installation:
-            headers["X-PCPulse-Installation"] = self.installation
+        if self.auth_token:
+            headers["Authorization"] = "Bearer " + self.auth_token
         if params:
             path += "?" + urlencode(params)
         try:
@@ -57,7 +55,24 @@ class Server:
                 rezultat = otvet.read(max_response + 1)
             if len(rezultat) > max_response:
                 raise OshibkaAPI("Некорректный ответ сервера.")
-            return json.loads(rezultat)
+            return json.loads(rezultat) if rezultat.strip() else None
+        except HTTPError as exc:
+            if exc.code == 404 and path.startswith("/auth/"):
+                raise OshibkaAPI("На сервере недоступен вход. Проверьте адрес сервера авторизации в этой сборке.") from None
+            try:
+                detail = json.loads(exc.read(4096)).get("detail")
+            except (OSError, ValueError, AttributeError):
+                detail = None
+            perevod = {
+                "Invalid username or password": "Неверный логин или пароль.",
+                "Authentication required": "Сеанс завершён. Перезапустите приложение и войдите снова.",
+                "Username or report title already exists": "Этот логин уже занят.",
+            }
+            if isinstance(detail, str):
+                detail = perevod.get(detail, detail)
+            else:
+                detail = "Сервер отклонил запрос. Проверьте логин и пароль."
+            raise OshibkaAPI(detail) from None
         except (OSError, ValueError) as exc:
             raise OshibkaAPI("Не удалось связаться с сервером PCPulse.") from exc
 

@@ -8,12 +8,12 @@ trap 'rm -rf "$probe_dir"' 0
 
 context_dir="$probe_dir/context"
 result_dir="$probe_dir/result"
-mkdir -p "$context_dir/deploy" "$context_dir/nested/deep"
+mkdir -p "$context_dir/deploy" "$context_dir/nested/deep" "$context_dir/PCPulse/windows" "$context_dir/PCPulse/server"
 cp "$repo_dir/.dockerignore" "$context_dir/.dockerignore"
 printf 'FROM scratch\nCOPY . /\n' > "$context_dir/Dockerfile"
 
-excluded='.env .env.prod deploy/.env deploy/.env.local deploy/.env.example.secret nested/deep/.env nested/deep/.env.prod'
-examples='.env.example deploy/.env.example nested/deep/.env.example'
+excluded='PCPulse/windows/client.py .env .env.prod deploy/.env deploy/.env.local deploy/.env.example.secret nested/deep/.env nested/deep/.env.prod'
+examples='PCPulse/server/prilozhenie_servera.py .env.example deploy/.env.example nested/deep/.env.example'
 
 for relative_path in $excluded $examples; do
     printf 'HARMLESS_DOCKER_CONTEXT_MARKER\n' > "$context_dir/$relative_path"

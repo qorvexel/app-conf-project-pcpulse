@@ -86,8 +86,47 @@ jobs:
       - name: Measure isolated API performance
         run: uv run python scripts/check_performance.py --local
 
+  desktop-client:
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres # pragma: allowlist secret
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      APP_ENV: dev
+      QT_QPA_PLATFORM: offscreen
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres # pragma: allowlist secret
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.3.0
+        with:
+          version: "0.13.14"
+
+      - name: Install Qt runtime libraries
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0
+
+      - name: Install dependencies
+        run: uv sync --locked --group desktop
+
+      - name: Apply migrations
+        run: uv run --locked alembic upgrade head
+
+      - name: Test registration and login in the Qt client
+        run: uv run --locked --group desktop pytest PCPulse/windows/tests -v
+
   build:
-    needs: [lint, secrets, test]
+    needs: [lint, secrets, test, desktop-client]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
