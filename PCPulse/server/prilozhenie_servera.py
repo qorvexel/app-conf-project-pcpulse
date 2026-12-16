@@ -1,31 +1,22 @@
-from contextlib import asynccontextmanager
-import hmac
-import os
 from uuid import UUID
 
 from fastapi import FastAPI, HTTPException, Depends, Path as PathParam, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from pcmonitor import rangi as benchmarks, igry_steam as steam
-from pcmonitor.pravila_analiza import (
+from .pcmonitor import rangi as benchmarks, igry_steam as steam
+from .pcmonitor.pravila_analiza import (
     proverit_zamery, proverit_sovety_gigachat, sravnit_s_trebovaniyami,
     katalog_komplektuyushchih, itog_zamera, otsenit_komplektuyushchie,
 )
-from pcmonitor.gigachat import GigaChat, NastroikiGigaChat
-from pcmonitor.setevye_zaprosy import OshibkaAPI
-from pcmonitor.pokupki import podobrat_pokupki
-from pcmonitor.baza_dannyh import poluchit_bazu
+from .pcmonitor.gigachat import GigaChat, NastroikiGigaChat
+from .pcmonitor.setevye_zaprosy import OshibkaAPI
+from .pcmonitor.pokupki import podobrat_pokupki
+from .pcmonitor.baza_dannyh import poluchit_bazu
+from .pcmonitor.avtorizatsiya import tekushchii_polzovatel
 
-# Подготавливает базу данных перед приёмом запросов.
-@asynccontextmanager
-async def lifespan(_app):
-    await run_in_threadpool(poluchit_bazu)
-    yield
-
-
-app = FastAPI(title="PCPulse", version="1.3.20", lifespan=lifespan)
-TOKEN = os.getenv("PCPULSE_API_TOKEN", "").strip()
+app = FastAPI(title="PCPulse Desktop", version="1.3.23", docs_url=None,
+              redoc_url=None, openapi_url=None)
 MAX_BODY = 65_536
 
 
@@ -58,12 +49,6 @@ class AnalysisRequest(BaseModel):
     timeline: list[dict[str, JsonValue]] | None = Field(None, max_length=2000)
 
 
-# Проверяет токен в заголовке, если он задан на сервере.
-def proverit_token(zapros):
-    if TOKEN and not hmac.compare_digest(zapros.headers.get("x-pcpulse-token", "").encode(), TOKEN.encode()):
-        raise HTTPException(401, "Требуется токен сервера PCPulse.")
-
-
 # Проверяет доступность базы и возвращает версию API и размер каталога.
 @app.get("/version")
 def version():
@@ -72,17 +57,16 @@ def version():
     return {"version": app.version, "benchmark_models": benchmarks.razmer_kataloga(), "database": "PostgreSQL"}
 
 
-# Возвращает каталог оборудования после проверки токена.
+# Возвращает каталог оборудования после входа в аккаунт.
 @app.get("/api/v1/hardware/catalog")
-def get_hardware_catalog(zapros: Request):
-    proverit_token(zapros)
+def get_hardware_catalog(_owner: str = Depends(tekushchii_polzovatel)):
     return katalog_komplektuyushchih()
 
 
 # Ищет игры в Steam через серверный кэш.
 @app.get("/api/v1/games/search")
-def search(zapros: Request, name: str = Query(min_length=1, max_length=150)):
-    proverit_token(zapros)
+def search(name: str = Query(min_length=1, max_length=150),
+           _owner: str = Depends(tekushchii_polzovatel)):
     try:
         return steam.naiti_igry(name, poluchit_bazu())
     except OshibkaAPI as oshibka:
@@ -91,8 +75,7 @@ def search(zapros: Request, name: str = Query(min_length=1, max_length=150)):
 
 # Возвращает требования Steam для выбранной игры.
 @app.get("/api/v1/games/{game_id}")
-def details(zapros: Request, game_id: int = PathParam(gt=0)):
-    proverit_token(zapros)
+def details(game_id: int = PathParam(gt=0), _owner: str = Depends(tekushchii_polzovatel)):
     try:
         return steam.dannye_igry(game_id, poluchit_bazu())
     except OshibkaAPI as oshibka:
@@ -127,7 +110,7 @@ def proanalizirovat_dannye(data):
     if not data.use_gigachat:
         return rezultat
     settings = NastroikiGigaChat.load()
-    if not TOKEN or not settings.gigachat_key:
+    if not settings.gigachat_key:
         rezultat["ai_error"] = "На сервере не настроен доступ к GigaChat."
         return rezultat
 
@@ -167,8 +150,7 @@ async def chitat_zapros(zapros, model, max_body):
 
 # Принимает замер и выносит анализ в рабочий поток.
 @app.post("/api/v1/analyze")
-async def analyze(zapros: Request):
-    proverit_token(zapros)
+async def analyze(zapros: Request, _owner: str = Depends(tekushchii_polzovatel)):
     data = await chitat_zapros(zapros, AnalysisRequest, 262_144)
     rezultat = await run_in_threadpool(proanalizirovat_dannye, data)
     rezultat["purchase_options"] = podobrat_pokupki(
@@ -176,17 +158,6 @@ async def analyze(zapros: Request):
         rezultat["ai"], data.constraints.get("budget"),
     )
     return rezultat
-
-
-# Проверяет токен и определяет владельца по идентификатору установки.
-def installation(zapros: Request):
-    if not TOKEN:
-        raise HTTPException(503, "Задайте PCPULSE_API_TOKEN на сервере.")
-    proverit_token(zapros)
-    try:
-        return UUID(zapros.headers.get("x-pcpulse-installation", "")).hex
-    except ValueError:
-        raise HTTPException(400, "Некорректный идентификатор установки.") from None
 
 
 class SavedReport(BaseModel):
@@ -203,7 +174,7 @@ class ProfileUpdate(BaseModel):
 
 # Возвращает страницу истории отчётов установки.
 @app.get("/api/v1/reports")
-def history(owner: str = Depends(installation), limit: int = Query(50, ge=1, le=100),
+def history(owner: str = Depends(tekushchii_polzovatel), limit: int = Query(50, ge=1, le=100),
             offset: int = Query(0, ge=0)):
     return poluchit_bazu().history(owner, limit, offset)
 
@@ -233,7 +204,7 @@ def dopolnit_otchet(otchet, hardware):
 
 # Загружает отчёт и пересчитывает оценки, если сохранились данные оборудования.
 @app.get("/api/v1/reports/{sid}")
-def get_report(sid: UUID, owner: str = Depends(installation)):
+def get_report(sid: UUID, owner: str = Depends(tekushchii_polzovatel)):
     otchet = poluchit_bazu().otchet(owner, sid.hex)
     if otchet is None:
         raise HTTPException(404, "Отчёт не найден.")
@@ -250,7 +221,7 @@ def get_report(sid: UUID, owner: str = Depends(installation)):
 
 # Проверяет структуру отчёта и сохраняет его для текущей установки.
 @app.put("/api/v1/reports/{sid}")
-async def put_report(sid: UUID, zapros: Request, owner: str = Depends(installation)):
+async def put_report(sid: UUID, zapros: Request, owner: str = Depends(tekushchii_polzovatel)):
     data = await chitat_zapros(zapros, SavedReport, 8 * 1024 * 1024)
     otchet = data.report
     igra = otchet.get("game")
@@ -280,7 +251,7 @@ async def put_report(sid: UUID, zapros: Request, owner: str = Depends(installati
 
 # Возвращает настройки установки без устаревшего поля темы.
 @app.get("/api/v1/profile")
-def profile(owner: str = Depends(installation)):
+def profile(owner: str = Depends(tekushchii_polzovatel)):
     profile = poluchit_bazu().profile(owner)
     profile.pop("theme", None)
     return profile
@@ -288,7 +259,7 @@ def profile(owner: str = Depends(installation)):
 
 # Сохраняет разрешённые поля настроек установки.
 @app.patch("/api/v1/profile")
-async def update_profile(zapros: Request, owner: str = Depends(installation)):
+async def update_profile(zapros: Request, owner: str = Depends(tekushchii_polzovatel)):
     data = await chitat_zapros(zapros, ProfileUpdate, MAX_BODY)
     changes = {key: value for key, value in data.changes.items() if key in ("case", "psu", "budget")}
     await run_in_threadpool(lambda: poluchit_bazu().sohranit_profil(owner, changes, data.hardware))
