@@ -19,6 +19,10 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CredentialsBody"
+              },
+              "example": {
+                "username": "example_user",
+                "password": "example-passphrase"
               }
             }
           },
@@ -31,22 +35,38 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UserView"
+                },
+                "example": {
+                  "id": 1,
+                  "username": "example_user"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                },
+                "example": {
+                  "detail": [
+                    {
+                      "loc": [
+                        "body",
+                        "title"
+                      ],
+                      "msg": "Field required",
+                      "type": "missing"
+                    }
+                  ]
                 }
               }
             }
           },
           "409": {
             "description": "Username already exists"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
           }
         }
       }
@@ -64,6 +84,10 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CredentialsBody"
+              },
+              "example": {
+                "username": "example_user",
+                "password": "example-passphrase"
               }
             }
           },
@@ -76,22 +100,39 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TokenView"
+                },
+                "example": {
+                  "access_token": "TOKEN_FROM_LOGIN",
+                  "token_type": "bearer",
+                  "expires_in": 86400
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                },
+                "example": {
+                  "detail": [
+                    {
+                      "loc": [
+                        "body",
+                        "title"
+                      ],
+                      "msg": "Field required",
+                      "type": "missing"
+                    }
+                  ]
                 }
               }
             }
           },
           "401": {
             "description": "Invalid username or password"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
           }
         }
       }
@@ -111,6 +152,10 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UserView"
+                },
+                "example": {
+                  "id": 1,
+                  "username": "example_user"
                 }
               }
             }
@@ -168,6 +213,14 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ReportBody"
+              },
+              "example": {
+                "title": "Game session",
+                "cpu_percent": 40,
+                "gpu_percent": 80,
+                "ram_percent": 50,
+                "fps": 60,
+                "duration_seconds": 120
               }
             }
           }
@@ -179,6 +232,38 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReportView"
+                },
+                "example": {
+                  "title": "Game session",
+                  "cpu_percent": 40,
+                  "gpu_percent": 80,
+                  "ram_percent": 50,
+                  "fps": 60,
+                  "duration_seconds": 120,
+                  "id": 1,
+                  "user_id": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                },
+                "example": {
+                  "detail": [
+                    {
+                      "loc": [
+                        "body",
+                        "title"
+                      ],
+                      "msg": "Field required",
+                      "type": "missing"
+                    }
+                  ]
                 }
               }
             }
@@ -188,16 +273,6 @@
           },
           "409": {
             "description": "Duplicate title for this owner"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
           }
         }
       },
@@ -245,22 +320,51 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReportPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "title": "Game session",
+                      "cpu_percent": 40,
+                      "gpu_percent": 80,
+                      "ram_percent": 50,
+                      "fps": 60,
+                      "duration_seconds": 120,
+                      "id": 1,
+                      "user_id": 1
+                    }
+                  ],
+                  "total": 1,
+                  "limit": 20,
+                  "offset": 0
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                },
+                "example": {
+                  "detail": [
+                    {
+                      "loc": [
+                        "body",
+                        "title"
+                      ],
+                      "msg": "Field required",
+                      "type": "missing"
+                    }
+                  ]
                 }
               }
             }
           },
           "401": {
             "description": "Authentication required"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
           }
         }
       }
@@ -296,6 +400,38 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReportView"
+                },
+                "example": {
+                  "title": "Game session",
+                  "cpu_percent": 40,
+                  "gpu_percent": 80,
+                  "ram_percent": 50,
+                  "fps": 60,
+                  "duration_seconds": 120,
+                  "id": 1,
+                  "user_id": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                },
+                "example": {
+                  "detail": [
+                    {
+                      "loc": [
+                        "body",
+                        "title"
+                      ],
+                      "msg": "Field required",
+                      "type": "missing"
+                    }
+                  ]
                 }
               }
             }
@@ -305,16 +441,6 @@
           },
           "404": {
             "description": "Report not found for this owner"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
           }
         }
       },
@@ -347,6 +473,14 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ReportBody"
+              },
+              "example": {
+                "title": "Game session",
+                "cpu_percent": 40,
+                "gpu_percent": 80,
+                "ram_percent": 50,
+                "fps": 60,
+                "duration_seconds": 120
               }
             }
           }
@@ -358,6 +492,38 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReportView"
+                },
+                "example": {
+                  "title": "Game session",
+                  "cpu_percent": 40,
+                  "gpu_percent": 80,
+                  "ram_percent": 50,
+                  "fps": 60,
+                  "duration_seconds": 120,
+                  "id": 1,
+                  "user_id": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                },
+                "example": {
+                  "detail": [
+                    {
+                      "loc": [
+                        "body",
+                        "title"
+                      ],
+                      "msg": "Field required",
+                      "type": "missing"
+                    }
+                  ]
                 }
               }
             }
@@ -370,16 +536,6 @@
           },
           "409": {
             "description": "Duplicate title for this owner"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
           }
         }
       },
@@ -410,21 +566,33 @@
           "204": {
             "description": "Successful Response"
           },
-          "401": {
-            "description": "Authentication required"
-          },
-          "404": {
-            "description": "Report not found for this owner"
-          },
-          "422": {
+          "400": {
             "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                },
+                "example": {
+                  "detail": [
+                    {
+                      "loc": [
+                        "body",
+                        "title"
+                      ],
+                      "msg": "Field required",
+                      "type": "missing"
+                    }
+                  ]
                 }
               }
             }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "404": {
+            "description": "Report not found for this owner"
           }
         }
       }
@@ -439,7 +607,10 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {},
+                "example": {
+                  "message": "Hello World"
+                }
               }
             }
           }
@@ -456,7 +627,11 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {},
+                "example": {
+                  "status": "healthy",
+                  "database": "ok"
+                }
               }
             }
           },
@@ -476,7 +651,11 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {},
+                "example": {
+                  "version": "0.3.0",
+                  "team": "PCPulse"
+                }
               }
             }
           }
@@ -531,28 +710,28 @@
           },
           "cpu_percent": {
             "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "maximum": 100,
+            "minimum": 0,
             "title": "Cpu Percent"
           },
           "gpu_percent": {
             "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "maximum": 100,
+            "minimum": 0,
             "title": "Gpu Percent"
           },
           "ram_percent": {
             "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "maximum": 100,
+            "minimum": 0,
             "title": "Ram Percent"
           },
           "fps": {
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000.0,
-                "minimum": 0.0
+                "maximum": 10000,
+                "minimum": 0
               },
               {
                 "type": "null"
@@ -562,8 +741,8 @@
           },
           "duration_seconds": {
             "type": "integer",
-            "maximum": 604800.0,
-            "minimum": 0.0,
+            "maximum": 604800,
+            "minimum": 0,
             "title": "Duration Seconds",
             "default": 0
           }
@@ -619,28 +798,28 @@
           },
           "cpu_percent": {
             "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "maximum": 100,
+            "minimum": 0,
             "title": "Cpu Percent"
           },
           "gpu_percent": {
             "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "maximum": 100,
+            "minimum": 0,
             "title": "Gpu Percent"
           },
           "ram_percent": {
             "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "maximum": 100,
+            "minimum": 0,
             "title": "Ram Percent"
           },
           "fps": {
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000.0,
-                "minimum": 0.0
+                "maximum": 10000,
+                "minimum": 0
               },
               {
                 "type": "null"
@@ -650,8 +829,8 @@
           },
           "duration_seconds": {
             "type": "integer",
-            "maximum": 604800.0,
-            "minimum": 0.0,
+            "maximum": 604800,
+            "minimum": 0,
             "title": "Duration Seconds",
             "default": 0
           },
