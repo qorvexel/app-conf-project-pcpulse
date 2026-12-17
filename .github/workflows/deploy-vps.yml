@@ -100,3 +100,34 @@ jobs:
           echo "Public /health: $health"
           [[ "$health" == 200 ]]
           echo "Deployed $IMAGE_TAG; public /health: HTTP 200" >> "$GITHUB_STEP_SUMMARY"
+
+
+  release:
+    name: Publish GitHub Release
+    needs: [preflight, deploy]
+    if: github.ref == 'refs/heads/main' && inputs.deploy && needs.deploy.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Create a release for the deployed commit
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE_TAG: ${{ needs.preflight.outputs.image_tag }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ && "$IMAGE_TAG" == "sha-$GITHUB_SHA" ]]
+          tag="deploy-$GITHUB_SHA"
+          if url=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url --jq .url 2>/dev/null); then
+            echo "GitHub Release already exists: $url" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$IMAGE_TAG"
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          notes=$(printf 'Deployed to VPS. Public /health returned HTTP 200.\n\nDocker image: `%s`\n\n[Deployment run](%s)\n' "$image" "$run_url")
+          url=$(gh release create "$tag" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "PCPulse deploy ${GITHUB_SHA:0:7}" \
+            --notes "$notes" --latest=false)
+          echo "GitHub Release: $url" >> "$GITHUB_STEP_SUMMARY"
