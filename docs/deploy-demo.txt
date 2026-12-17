@@ -1,0 +1,2 @@
+PCPulse: проверка доставки Docker-образа на VPS.
+Метка: PCPULSE-DEPLOY-DEMO-20261217
